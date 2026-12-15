@@ -1,0 +1,1240 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Design Criteria for Floor Plans: Checking for Understanding</title>
+<link rel="icon" href='data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="%231b1f45"/><path d="M15 31 L27 43 L49 19" fill="none" stroke="%23ea008a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><rect x="12" y="52" width="40" height="5" rx="2.5" fill="%23fff" opacity=".25"/><rect x="12" y="52" width="26" height="5" rx="2.5" fill="%23fff"/></svg>'>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --navy: #1b1f45;
+        --pink: #ea008a;
+        --mid-grey: #9a9a9a;
+        --light-grey: #e8e8e8;
+        --blank: #f0f3f6;
+        --tint: #e9ecf5;
+        --cond: 'Barlow Condensed', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --ease: cubic-bezier(.2,.8,.2,1);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #eaeaea; color: var(--navy);
+        display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-user-select: none; user-select: none; }
+    .stage { width: 1280px; height: 720px; background: #fff; border-top: 6px solid var(--navy); position: relative; padding: 36px 64px 0; flex-shrink: 0; overflow: hidden; transform-origin: center; }
+    .top { display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4px solid var(--navy); padding-bottom: 12px; }
+    .sheet-title { font-family: var(--cond); font-size: 44px; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; margin: 0; line-height: 1; }
+    .sheet-title span { color: var(--pink); }
+    .counter { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; color: var(--mid-grey); text-transform: uppercase; }
+    .counter b { color: var(--navy); }
+    .content { position: absolute; left: 64px; right: 64px; top: 124px; bottom: 108px; }
+    .caption { position: absolute; left: 64px; right: 64px; bottom: 28px; min-height: 60px; display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 500; line-height: 1.32; }
+    .caption::before { content: ''; width: 10px; height: 10px; background: var(--pink); flex-shrink: 0; }
+    .caption .txt { flex: 1; }
+    .caption b { color: var(--pink); font-weight: 800; }
+    .caption b.no { color: var(--navy); }
+    .caption .in { animation: capIn .45s var(--ease); display: block; }
+    @keyframes capIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    /* overview screens: no header, step-through narration */
+    .stage.ov .top { display: none; }
+    .stage.ov .content { top: 40px; bottom: 186px; }
+    .stage.ov .caption { bottom: 36px; min-height: 110px; gap: 18px; font-size: 36px; font-weight: 700; line-height: 1.25; }
+    .stage.ov .caption::before { display: none; }
+    .stage.ov .caption .next, .stage.ov .caption .back { font-size: 30px; padding: 14px 36px; }
+    .back { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: #fff; color: var(--navy);
+        border: 3px solid var(--navy); border-radius: 8px; padding: 9px 26px; cursor: pointer; flex-shrink: 0; }
+    .back[hidden] { display: none; }
+    .back:disabled { border-color: #c3c6d0; color: #c3c6d0; cursor: default; }
+    .ctab.big h3 { font-size: 28px; padding: 10px 20px 8px; }
+    .ctab.big .crow { font-size: 32px; padding: 18px 20px; gap: 16px; }
+    .ctab.big .box { width: 40px; height: 40px; }
+    .ctab.big .box svg { width: 26px; height: 26px; }
+    .ctab.big.res { width: 470px; }
+    .ctab.big.res .crow .k { width: 150px; font-size: 21px; }
+    .stk { display: flex; flex-direction: column; gap: 6px; }
+    .stk .dlbl { font-size: 24px; }
+    .crit.xl { font-size: 56px; }
+    .crit.xl.tall { font-size: 52px; line-height: 1.8; }
+    .crit.lg { font-size: 48px; }
+    .crit.md { font-size: 42px; }
+    .crit .tagd > i { font-size: 22px; }
+    .stage.ov .callout { font-size: 34px; }
+    .stage.ov .rules { gap: 22px; margin-top: 0; }
+    .stage.ov .rule { gap: 30px; }
+    .stage.ov .rule .n { width: 68px; height: 68px; font-size: 40px; }
+    .stage.ov .rule h4 { font-size: 46px; }
+    .stage.ov .rule p { font-size: 27px; margin-top: 6px; }
+    .progress { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--pink); width: 0; transition: width .6s var(--ease); }
+
+    .next { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; background: var(--pink); color: #fff;
+        border: none; border-radius: 8px; padding: 12px 30px; cursor: pointer; flex-shrink: 0; }
+    .next[hidden] { display: none; }
+    .next:disabled { background: #c3c6d0; cursor: default; }
+    button:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+    .next:focus-visible { outline-color: var(--navy); }
+    .pop-in { animation: capIn .45s var(--ease); }
+    @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+    .ping { animation: ping .8s var(--ease); }
+    @keyframes ping { 35% { transform: scale(1.08); } }
+
+    /* buckles */
+    .hright { display: flex; align-items: flex-end; gap: 28px; }
+    .bcount { display: flex; align-items: center; gap: 10px; }
+    .counter-icon { width: 34px; height: 34px; display: block; }
+    .bcount .num { font-family: var(--cond); font-size: 34px; font-weight: 900; line-height: 1; }
+    .bcount .lbl { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); }
+    .award { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.8); opacity: 0; pointer-events: none; z-index: 50;
+        background: #fff; border: 3px solid var(--pink); border-radius: 12px; padding: 24px 40px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+        box-shadow: 0 20px 50px rgba(27,31,69,.25); transition: opacity .3s, transform .35s var(--ease); }
+    .award.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .award.hide { opacity: 0; transform: translate(-50%, -60%) scale(.95); }
+    .award-img { width: 140px; height: auto; }
+    .award-text { font-family: var(--cond); font-size: 40px; font-weight: 900; color: var(--pink); text-transform: uppercase; letter-spacing: .04em; }
+    .confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 49; }
+
+    /* question frame */
+    .q { display: flex; flex-direction: column; height: 100%; }
+    .qhead { display: flex; align-items: center; gap: 18px; }
+    .qtitle { font-size: 40px; font-weight: 800; line-height: 1.15; }
+    .tchip { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--pink); border: 3px solid var(--pink); border-radius: 6px; padding: 3px 12px 2px; }
+    .sctag { margin-left: auto; font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--navy); box-shadow: inset 0 0 0 3px var(--navy); border-radius: 6px; padding: 6px 12px 5px; line-height: 1; }
+    .sctag.pk { color: #fff; background: var(--pink); box-shadow: none; }
+    .prompt { font-size: 28px; font-weight: 600; margin-top: 6px; line-height: 1.3; }
+    .prompt b { color: var(--pink); font-weight: 800; }
+    .body { flex: 1; min-height: 0; margin-top: 14px; display: flex; align-items: center; justify-content: center; gap: 30px; }
+    .body.colb { flex-direction: column; gap: 18px; justify-content: center; }
+    .center { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 100%; }
+    .dlbl { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); }
+    svg { overflow: visible; display: block; }
+    .stxt { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 20px; font-weight: 700; fill: var(--navy); }
+    .slbl { font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; fill: var(--mid-grey); }
+    .ic { fill: none; stroke: var(--navy); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+    .ic .p { stroke: var(--pink); }
+    .ic .pf { fill: var(--pink); stroke: none; }
+    .ic .nf { fill: var(--navy); stroke: none; }
+    .ic .wf { fill: #fff; }
+
+    /* reveal */
+    .rv { opacity: 0; transform: translateY(12px); transition: opacity .45s var(--ease), transform .45s var(--ease); }
+    .rv.on { opacity: 1; transform: none; }
+    .replay { position: absolute; right: 0; top: -6px; display: flex; align-items: center; gap: 6px; font-family: var(--cond); font-size: 19px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        background: #fff; color: var(--navy); border: 3px solid var(--navy); border-radius: 6px; padding: 5px 12px 4px 9px; cursor: pointer; z-index: 3; }
+    .replay svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .replay:hover { background: var(--blank); }
+    .scene .replay { top: 12px; right: 12px; }
+
+    /* cards */
+    .ctab { border: 3px solid var(--navy); border-radius: 8px; overflow: hidden; background: #fff; }
+    .ctab h3 { margin: 0; padding: 7px 14px 6px; font-family: var(--cond); font-size: 22px; font-weight: 900; text-transform: uppercase; letter-spacing: .06em; color: #fff; background: var(--navy); }
+    .ctab.pk { border-color: var(--pink); }
+    .ctab.pk h3 { background: var(--pink); }
+    .ctab .tx { padding: 14px 16px; font-size: 24px; font-weight: 600; line-height: 1.3; }
+    .crow { display: flex; align-items: center; gap: 12px; padding: 9px 14px; font-size: 22px; font-weight: 600; line-height: 1.2; }
+    .crow + .crow { border-top: 2px solid var(--light-grey); }
+    .crow .k { white-space: nowrap; flex-shrink: 0; width: 120px; font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--mid-grey); }
+    .crow .t { flex: 1; }
+    .crow .hl { color: var(--pink); font-weight: 800; transition: color .3s; }
+    .box { flex-shrink: 0; width: 30px; height: 30px; border: 3px solid var(--navy); border-radius: 6px; display: flex; align-items: center; justify-content: center; transition: background-color .3s, border-color .3s; }
+    .box svg { width: 20px; height: 20px; fill: none; stroke: #fff; stroke-width: 3.6; stroke-linecap: round; stroke-linejoin: round; opacity: 0; transition: opacity .3s; }
+    .box.on { background: var(--pink); border-color: var(--pink); }
+    .box.on svg { opacity: 1; }
+    .flow { display: flex; align-items: center; gap: 22px; }
+    .farrow { width: 44px; flex-shrink: 0; }
+
+    /* criterion sentences */
+    .crit { font-size: 42px; font-weight: 800; line-height: 1.3; }
+    .crit.sm { font-size: 32px; }
+    .crit .w { position: relative; display: inline-block; border-radius: 4px; transition: background-color .35s, color .35s, box-shadow .35s; }
+    .crit .w.hl { background: var(--navy); color: #fff; box-shadow: 0 0 0 6px var(--navy); }
+    .crit .w.x { color: #c3c6d0; background: none; }
+    .crit .w.x::after { content: ''; position: absolute; left: 0; right: 0; top: 52%; height: 5px; background: var(--pink); border-radius: 3px; animation: strike .45s var(--ease) both; transform-origin: left; }
+    @keyframes strike { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .crit .a { display: inline-block; padding: 0 10px; border-radius: 8px; background: var(--pink); color: #fff; }
+    .crit .tagd { position: relative; display: inline-block; }
+    .crit .tagd > i { position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); font-style: normal; white-space: nowrap; font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--pink); }
+    .lblrow { display: flex; align-items: baseline; gap: 20px; }
+    .lblrow .dlbl { width: 150px; flex-shrink: 0; }
+    .vchips { display: flex; gap: 12px; flex-wrap: wrap; }
+    .vchip { position: relative; font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; border: 3px solid var(--navy); border-radius: 30px; padding: 4px 18px 3px; }
+    .vchip.x { color: #c3c6d0; border-color: #c3c6d0; transition: color .3s, border-color .3s; }
+    .vchip.x::after { content: ''; position: absolute; left: 10px; right: 10px; top: 50%; height: 4px; background: var(--pink); border-radius: 2px; animation: strike .35s var(--ease) both; transform-origin: left; }
+    .callout { display: inline-flex; align-items: center; font-family: var(--cond); font-size: 26px; font-weight: 900; letter-spacing: .04em; text-transform: uppercase; color: #fff; background: var(--pink); border-radius: 8px; padding: 6px 14px 5px; }
+
+    /* test icons */
+    .tests { display: flex; gap: 14px; }
+    .tcard { width: 138px; white-space: nowrap; border: 3px solid var(--navy); border-radius: 8px; padding: 12px 6px 8px; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+    .tcard .dlbl { color: var(--navy); font-size: 19px; letter-spacing: .08em; }
+
+    /* rules */
+    .rules { display: flex; flex-direction: column; gap: 16px; width: 100%; margin-top: 30px; }
+    .rule { display: flex; align-items: center; gap: 24px; border: none; border-bottom: 2px solid var(--light-grey); border-radius: 0; padding: 10px 0 18px; }
+    .rule .n { flex-shrink: 0; width: 52px; height: 52px; border-radius: 50%; background: var(--pink); color: #fff; font-family: var(--cond); font-size: 32px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+    .rule .ri { flex-shrink: 0; }
+    .rule h4 { margin: 0; font-size: 34px; font-weight: 800; line-height: 1.1; }
+    .rule h4 span { color: var(--pink); }
+    .rule p { margin: 4px 0 0; font-size: 22px; font-weight: 500; line-height: 1.3; color: #4a4e6d; }
+    .rule .tx { flex: 1; }
+
+    /* multiple choice */
+    .opts { display: grid; gap: 12px; }
+    .opts.g2 { grid-template-columns: 1fr 1fr; gap: 18px; width: 100%; }
+    .opt { display: flex; align-items: center; gap: 16px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; padding: 11px 18px;
+        font-family: inherit; font-size: 24px; font-weight: 600; color: var(--navy); text-align: left; line-height: 1.25; cursor: pointer;
+        transition: background-color .2s, border-color .2s, color .2s, opacity .2s; }
+    .opts:not(.g2) .opt { padding: 8px 16px; font-size: 23px; }
+    .opts:not(.g2) .opt .l { width: 34px; height: 34px; font-size: 21px; }
+    .opts.g2 .opt { min-height: 104px; font-size: 30px; font-weight: 700; padding: 16px 24px; }
+    .opt .l { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 24px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; transition: background-color .2s, color .2s; }
+    .opt:hover:not(:disabled) { background: #f6f7fb; }
+    .opt.sel { background: var(--tint); }
+    .opt.sel .l { background: var(--pink); }
+    .opt.right, .opt.right:hover { background: var(--pink); border-color: var(--pink); color: #fff; opacity: 1; }
+    .opt.right .l { background: #fff; color: var(--pink); }
+    .opt.wrong { border-style: dashed; opacity: .5; animation: shake .4s; cursor: default; }
+    .opt:disabled { cursor: default; }
+    .col { display: flex; flex-direction: column; }
+    .quote { border-left: 8px solid var(--pink); padding: 4px 0 4px 20px; font-size: 25px; font-weight: 700; font-style: italic; line-height: 1.3; }
+    .quote b { font-style: normal; font-weight: 800; color: var(--pink); }
+    .quote .who { display: block; font-style: normal; font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--mid-grey); margin-bottom: 2px; }
+
+    /* picture choices */
+    .pgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; width: 100%; }
+    .pcard { position: relative; border: 3px solid var(--navy); border-radius: 8px; background: #fff; padding: 22px 6px 14px; cursor: pointer;
+        display: flex; flex-direction: column; align-items: center; gap: 10px; font-family: inherit; color: var(--navy); transition: background-color .2s, border-color .2s, opacity .2s; }
+    .pcard .l { position: absolute; left: 10px; top: 10px; width: 38px; height: 38px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 23px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; transition: background-color .2s; }
+    .pcard .cap { font-size: 24px; font-weight: 700; line-height: 1.2; text-align: center; }
+    .pcard:hover:not(:disabled) { background: #f6f7fb; }
+    .pcard.sel { background: var(--tint); }
+    .pcard.sel .l { background: var(--pink); }
+    .pcard.right, .pcard.right:hover { border-color: var(--pink); background: #fff; box-shadow: 0 0 0 5px rgba(234,0,138,.18); opacity: 1; }
+    .pcard.right .l { background: var(--pink); }
+    .pcard.wrong { border-style: dashed; opacity: .45; animation: shake .4s; cursor: default; }
+    .pcard:disabled { cursor: default; }
+
+    /* scenes */
+    .scene { position: relative; border: 3px solid var(--navy); border-radius: 8px; overflow: hidden; flex-shrink: 0; background: #fff; }
+    .scene > svg { overflow: hidden; }
+
+    /* tap the word */
+    .twrows { display: flex; flex-direction: column; gap: 22px; width: 100%; }
+    .twrow { display: flex; align-items: center; gap: 18px; }
+    .twrow .n { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 24px; font-weight: 900; display: flex; align-items: center; justify-content: center; }
+    .twline { display: flex; flex-wrap: wrap; gap: 2px; }
+    .tw { font-family: inherit; font-size: 32px; font-weight: 700; color: var(--navy); background: #fff; border: 3px solid transparent; border-bottom-color: #d7dae2; border-radius: 8px; padding: 3px 7px; cursor: pointer; line-height: 1.2;
+        transition: background-color .2s, border-color .2s, color .2s, opacity .2s; }
+    .tw:hover:not(:disabled) { background: #f6f7fb; border-color: #d7dae2; }
+    .tw.sel { background: var(--tint); border-color: var(--navy); }
+    .tw.right { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .tw.wrong { border-style: dashed; border-color: var(--navy); opacity: .5; animation: shake .4s; }
+    .tw:disabled { cursor: default; }
+    .twrow .fix { margin-left: auto; font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--pink); white-space: nowrap; }
+
+    /* drag tiles */
+    .tile { font-family: inherit; font-size: 24px; font-weight: 700; color: var(--navy); background: #fff; border: 3px solid var(--navy); border-radius: 8px; padding: 6px 16px; line-height: 1.25;
+        cursor: grab; touch-action: none; position: relative; z-index: 2; transition: transform .3s var(--ease), box-shadow .2s, border-color .2s; box-shadow: 0 4px 0 #c3c6d0; white-space: nowrap; text-align: center;
+        display: inline-flex; align-items: center; gap: 10px; }
+    .tile.sm { font-size: 21px; padding: 5px 12px; }
+    .tile .ti { width: 34px; height: 34px; flex-shrink: 0; }
+    .tile.sel { border-color: var(--pink); box-shadow: 0 0 0 4px rgba(234,0,138,.22); }
+    .tile.drag { transition: none; cursor: grabbing; z-index: 30; box-shadow: 0 14px 30px rgba(27,31,69,.25); border-color: var(--pink); }
+    .tile.right { background: var(--pink); color: #fff; border-color: var(--pink); box-shadow: none; cursor: default; }
+    .tile.right .ic, .tile.right .ic .p { stroke: #fff; }
+    .tile.right .ic .pf, .tile.right .ic .nf { fill: #fff; }
+    .tile.right .ic .wf { fill: var(--pink); }
+    .tile.wrong { border-style: dashed; background: var(--tint); box-shadow: none; animation: shake .4s; }
+
+    /* sort */
+    .sort { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto 1fr; gap: 14px 18px; width: 100%; height: 100%; }
+    .sort .pool { grid-column: 1 / -1; order: -1; min-height: 100px; }
+    .bin { border: 3px solid var(--navy); border-radius: 8px; display: flex; flex-direction: column; overflow: visible; transition: box-shadow .2s; }
+    .bin.pk { border-color: var(--pink); }
+    .bin h3 { margin: 0; padding: 8px 16px 7px; font-family: var(--cond); font-size: 28px; font-weight: 900; text-transform: uppercase; letter-spacing: .04em; color: #fff; background: var(--navy); }
+    .bin.pk h3 { background: var(--pink); }
+    .bin h3 small { float: right; margin-top: 6px; font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; font-size: 17px; font-weight: 600; letter-spacing: 0; text-transform: none; opacity: .85; }
+    .bin .sub { font-size: 17px; font-weight: 600; color: var(--mid-grey); padding: 8px 16px 0; }
+    .bin .area { flex: 1; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-content: flex-start; justify-content: center; border-radius: 0 0 6px 6px; transition: background-color .2s; }
+    .bin.hover .area, .bin.armed:hover .area { background: rgba(234,0,138,.06); }
+    .bin.armed { box-shadow: 0 0 0 4px rgba(234,0,138,.15); cursor: pointer; }
+    .pool { background: var(--blank); border-radius: 8px; padding: 14px; display: flex; flex-wrap: wrap; gap: 10px; align-content: center; justify-content: center; align-items: center; transition: background-color .2s; }
+    .pool.hover { background: #e3e7ee; }
+    .pool.col1 { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; }
+
+    /* slots (match and cloze) */
+    .slot { width: 210px; height: 58px; flex-shrink: 0; border: 3px dashed #c3c6d0; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center; vertical-align: middle; transition: border-color .2s, background-color .2s; }
+    .slot.hover, .slot.armed:hover { border-color: var(--pink); background: rgba(234,0,138,.06); }
+    .slot.armed { border-color: #e7a3c9; cursor: pointer; }
+    .slot.filled { border-color: transparent; background: none; }
+    .slot.wrong { animation: shake .4s; }
+    .slot .tile { box-shadow: none; }
+    .match { display: flex; gap: 26px; width: 100%; height: 100%; align-items: stretch; }
+    .mrows { flex: 1; display: flex; flex-direction: column; gap: 12px; justify-content: center; }
+    .mrow { display: flex; align-items: center; gap: 16px; }
+    .mrow .mt { flex: 1; border: 3px solid var(--navy); border-radius: 8px; padding: 10px 16px; font-size: 23px; font-weight: 600; line-height: 1.25; min-height: 66px; display: flex; align-items: center; }
+    .mrow .mt b { font-weight: 800; color: var(--pink); }
+    .mrow .ar { flex-shrink: 0; width: 30px; }
+    .mpool { width: 260px; }
+    .match .slot { width: 236px; }
+    .cloze { font-size: 34px; font-weight: 700; line-height: 2.15; text-align: left; width: 100%; }
+    .cloze .slot { width: 250px; margin: 0 4px; }
+    .cloze .slot.filled { width: auto; }
+    .cloze > .slot:last-of-type { margin-right: 0; }
+
+    /* resources card */
+    .res { width: 430px; flex-shrink: 0; }
+    .res .crow { font-size: 20px; padding: 8px 14px; }
+    .res .crow .k { width: 122px; font-size: 16px; letter-spacing: .08em; }
+    .reschip { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; border: 3px solid var(--navy); border-radius: 10px; padding: 8px 16px; font-size: 19px; font-weight: 600; }
+    .reschip .dlbl { font-size: 17px; color: var(--navy); }
+    .reschip span + span::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--pink); margin: 0 12px 0 0; vertical-align: 3px; }
+
+    /* checklist matrix */
+    .mx { display: grid; grid-template-columns: 1fr 172px 172px 172px; width: 100%; }
+    .mx > div { padding: 8px 12px; border-bottom: 2px solid var(--light-grey); display: flex; align-items: center; }
+    .mx .h { justify-content: center; border-bottom: 4px solid var(--navy); font-family: var(--cond); font-size: 19px; font-weight: 800; letter-spacing: .04em; white-space: nowrap; text-transform: uppercase; padding-bottom: 6px; gap: 8px; }
+    .mx .h .n { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: var(--pink); color: #fff; font-size: 17px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; }
+    .mx .ct { font-size: 23px; font-weight: 600; line-height: 1.25; min-height: 88px; }
+    .mx .cell { justify-content: center; }
+    .tog { width: 68px; height: 68px; border: 3px solid var(--navy); border-radius: 10px; background: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; transition: background-color .2s, border-color .2s; }
+    .tog svg { width: 40px; height: 40px; fill: none; stroke: var(--navy); stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; }
+    .tog:hover:not(:disabled) { background: #f6f7fb; }
+    .tog.y { background: var(--tint); }
+    .tog.n { background: #fff; }
+    .tog.n svg { stroke: #b5b9c6; }
+    .tog.right { background: var(--pink); border-color: var(--pink); }
+    .tog.right svg { stroke: #fff; }
+    .tog.wrong { border-style: dashed; animation: shake .4s; }
+    .tog:disabled { cursor: default; }
+    .mxkey { display: flex; gap: 22px; align-items: center; font-size: 19px; font-weight: 600; color: var(--mid-grey); }
+
+    /* end */
+    .scorecard { border: 3px solid var(--pink); border-radius: 8px; padding: 22px 60px 26px; text-align: center; display: flex; flex-direction: column; align-items: center; }
+    .scorecard .big { font-family: var(--cond); font-size: 96px; font-weight: 900; color: var(--pink); line-height: 1; margin-top: 8px; }
+    .scorecard .dlbl { margin-top: 8px; }
+    .scorecard .sub { margin-top: 18px; }
+    .done-buckle { width: 90px; height: 90px; }
+    .dots { display: flex; gap: 8px; justify-content: center; margin-top: 14px; }
+    .dots span { width: 38px; height: 34px; border-radius: 6px; border: 3px solid var(--navy); font-family: var(--cond); font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center; }
+    .dots span.y { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .again { margin-top: 22px; font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+        background: #fff; color: var(--navy); border: 3px solid var(--navy); border-radius: 8px; padding: 8px 22px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+    <div class="top">
+        <h1 class="sheet-title">Design <span>criteria</span></h1>
+        <div class="hright">
+            <div class="counter" id="counter"></div>
+            <div class="bcount" title="Buckles earned">
+                <img src="buckle.svg" alt="" class="counter-icon" onerror="this.style.visibility='hidden'">
+                <div class="num" id="buckleCount">0</div>
+                <div class="lbl">Buckles</div>
+            </div>
+        </div>
+    </div>
+    <div class="content" id="content"></div>
+    <div class="caption"><div class="txt" id="cap"></div><button class="back" id="back" hidden>Back</button><button class="next" id="next" hidden>Check</button></div>
+    <div class="progress" id="progress"></div>
+</div>
+
+<div class="award" id="award" role="status" aria-live="polite">
+    <img src="penguin-with-buckle.svg" alt="" class="award-img" onerror="this.style.display='none'">
+    <div class="award-text" id="awardText">+1 Buckle!</div>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const content = $('#content'), cap = $('#cap'), btn = $('#next'), counter = $('#counter'), progress = $('#progress');
+const PK = '#ea008a', NV = '#1b1f45', GR = '#c9ccd6', LT = '#f0f3f6';
+let scaleK = 1;
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+function say(html) { cap.innerHTML = `<span class="in">${html}</span>`; }
+function ping(e) { e.classList.remove('ping'); void e.offsetWidth; e.classList.add('ping'); }
+const on = e => e.classList.add('on');
+const off = e => e.classList.remove('on');
+
+/* ---------- animation helpers ---------- */
+let runId = 0;
+const easeOut = t => 1 - (1 - t) * (1 - t), easeIn = t => t * t, easeInOut = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const backOut = t => { const c = 1.7; return 1 + (c + 1) * Math.pow(t - 1, 3) + c * Math.pow(t - 1, 2); };
+let FAST = false;
+const pend = new Set();
+function play(dur, step, guard) {
+    const id = runId, ok = guard || (() => id === runId);
+    if (FAST) { step(1); return Promise.resolve(); }
+    return new Promise(res => {
+        const st = performance.now();
+        const f = n => { if (!ok()) return; const t = FAST ? 1 : Math.min(1, (n - st) / dur); step(t); if (t < 1) requestAnimationFrame(f); else res(); };
+        requestAnimationFrame(f);
+    });
+}
+function wait(ms) {
+    if (FAST) return Promise.resolve();
+    const id = runId;
+    return new Promise(r => { const done = () => { pend.delete(done); if (id === runId) r(); }; pend.add(done); setTimeout(done, ms); });
+}
+function skipAnim() { FAST = true; [...pend].forEach(f => f()); }
+async function stagger(list, gap, fn = on) { for (const e of list) { fn(e); await wait(gap); } }
+
+/* ---------- small svg bits ---------- */
+const replayIcon = `<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.4-5.7"/><path d="M4 4v5h5"/></svg>`;
+const tickSVG = `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+const crossSVG = `<svg viewBox="0 0 24 24"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg>`;
+const flowArrow = `<svg class="farrow" viewBox="0 0 44 24"><path d="M2 12h36M30 4l9 8-9 8" fill="none" stroke="${PK}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const rowArrow = `<svg class="ar" viewBox="0 0 30 20"><path d="M2 10h22M17 3l7 7-7 7" fill="none" stroke="${GR}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+/* line icons, 64 x 64 */
+function icon(k, s = 64, cls = '') {
+    const I = {
+        timer: `<circle cx="32" cy="37" r="20"/><path d="M27 8h10M32 8v9M47 20l4-4"/><path class="p" d="M32 37V25"/><circle class="pf" cx="32" cy="37" r="3.5"/>`,
+        survey: `<rect x="13" y="10" width="38" height="47" rx="4"/><rect class="wf" x="23" y="6" width="18" height="9" rx="2.5"/><path class="p" d="M20 26l3 3 5.5-6M20 37l3 3 5.5-6M20 48l3 3 5.5-6"/><path d="M34 27h10M34 38h10M34 49h10"/>`,
+        sruler: `<g transform="rotate(-30 32 32)"><rect x="4" y="22" width="56" height="20" rx="3"/><path d="M12 22v8M20 22v5M28 22v8M36 22v5M44 22v8M52 22v5"/><path class="p" d="M28 22v8"/></g>`,
+        compass: `<circle cx="32" cy="32" r="24"/><path d="M32 4v6M32 54v6M4 32h6M54 32h6"/><path class="pf" d="M32 14l6.5 18h-13z"/><path d="M25.5 32L32 50l6.5-18"/><circle class="wf" cx="32" cy="32" r="3"/>`
+    };
+    return `<svg class="ic ${cls}" viewBox="0 0 64 64" width="${s}" height="${s}">${I[k]}</svg>`;
+}
+const TEST = { sruler: 'Scale ruler', timer: 'Timer', compass: 'Compass', survey: 'Survey' };
+
+/* ---------- client brief (used in several questions) ---------- */
+const BRIEF = [
+    ['Client', 'New parents'],
+    ['Floor area', 'Max 60 m&sup2;'],
+    ['Storeys', 'Single storey'],
+    ['Block', '12 m &times; 20 m'],
+    ['Time', '4 weeks']
+];
+function resCard(title = 'Our brief') {
+    return el('div', 'ctab res', `<h3>${title}</h3>${BRIEF.map(([k, v]) => `<div class="crow"><span class="k">${k}</span><span class="t">${v}</span></div>`).join('')}`);
+}
+const resChip = () => el('div', 'reschip', `<span class="dlbl">Our brief</span><span>Max 60 m&sup2;</span><span>Single storey</span><span>12 m &times; 20 m block</span><span>4 weeks</span>`);
+
+/* =========================================================
+   DRAWINGS
+   ========================================================= */
+const NT = 'text-transform:none;letter-spacing:.02em';
+const lbl = (x, y, t, c = NV, fs = 18) => `<text x="${x}" y="${y}" text-anchor="middle" class="slbl" style="fill:${c};font-size:${fs}px">${t}</text>`;
+function hDoor(a, b, y) {
+    const r = b - a;
+    return `<path d="M${a} ${y} A${r} ${r} 0 0 1 ${b} ${y - r}" fill="none" stroke="${GR}" stroke-width="2.5" stroke-dasharray="5 4"/>
+        <line x1="${b}" y1="${y}" x2="${b}" y2="${y - r}" stroke="${NV}" stroke-width="3"/>`;
+}
+
+/* small home floor plan, 10 m x 7 m at 44 px per metre */
+function planBody() {
+    return `
+        <rect x="20" y="16" width="440" height="308" fill="#fff"/>
+        <rect x="20" y="170" width="440" height="154" fill="${LT}"/>
+        <path d="M24 196 H54 V290 H150 V320 H24 Z" fill="#dfe3ec" stroke="${NV}" stroke-width="2.5" stroke-linejoin="round"/>
+        <circle cx="210" cy="266" r="22" fill="#fff" stroke="${NV}" stroke-width="2.5"/>
+        <rect x="336" y="270" width="112" height="42" rx="6" fill="#fff" stroke="${NV}" stroke-width="2.5"/>
+        <rect x="336" y="298" width="112" height="14" rx="4" fill="${NV}"/>
+        <rect x="32" y="28" width="38" height="60" rx="3" fill="#fff" stroke="${NV}" stroke-width="2.5"/>
+        <path d="M41 28v60M51 28v60M61 28v60" stroke="${NV}" stroke-width="1.5"/>
+        <rect x="184" y="24" width="90" height="36" rx="14" fill="#fff" stroke="${NV}" stroke-width="2.5"/>
+        <rect x="378" y="24" width="68" height="92" rx="4" fill="#fff" stroke="${NV}" stroke-width="2.5"/>
+        <rect x="384" y="30" width="25" height="14" rx="3" fill="#dfe3ec"/><rect x="415" y="30" width="25" height="14" rx="3" fill="#dfe3ec"/>
+        <path d="M378 56 H446" stroke="${NV}" stroke-width="2"/>
+        <path d="M20 16 H460 V324 H20 Z" fill="none" stroke="${NV}" stroke-width="8"/>
+        <path d="M20 170 H132 M168 170 H206 M242 170 H300 M336 170 H460 M174 16 V170 M284 16 V170" fill="none" stroke="${NV}" stroke-width="6"/>
+        ${hDoor(132, 168, 170)}${hDoor(206, 242, 170)}${hDoor(300, 336, 170)}
+        <rect x="15" y="60" width="10" height="56" fill="#fff" stroke="${NV}" stroke-width="2.5"/>
+        <rect x="300" y="11" width="60" height="10" fill="#fff" stroke="${NV}" stroke-width="2.5"/>
+        <rect x="236" y="319" width="80" height="10" fill="#fff" stroke="${NV}" stroke-width="2.5"/>
+        ${lbl(76, 150, 'Nursery')}${lbl(229, 120, 'Bath')}${lbl(398, 150, 'Bedroom')}${lbl(102, 278, 'Kitchen')}${lbl(400, 240, 'Living')}`;
+}
+function planSVG(w, test) {
+    const h = test ? 400 : 340;
+    const extra = !test ? '' : `
+        <path class="p1" d="M95 245 L150 210 L150 148 L104 100" fill="none" stroke="${PK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <path class="p2" d="M95 245 L318 210 L318 148 L340 100" fill="none" stroke="${PK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle class="dot" cx="95" cy="245" r="9" fill="${PK}" stroke="#fff" stroke-width="3"/>
+        <g transform="translate(18 340)">${icon('timer', 50)}</g>
+        <text class="tclk slbl" x="80" y="378" style="fill:${NV};font-size:30px;${NT}">0.0 s</text>
+        <g class="okc" opacity="0"><rect x="290" y="344" width="170" height="44" rx="8" fill="${PK}"/><text x="375" y="374" text-anchor="middle" class="slbl" style="fill:#fff;${NT}">Under 5 s &#10003;</text></g>
+        <g class="noc" opacity="0"><rect x="290" y="344" width="170" height="44" rx="8" fill="${NV}"/><text x="375" y="374" text-anchor="middle" class="slbl" style="fill:#fff;${NT}">Over 5 s &#10007;</text></g>`;
+    return `<svg viewBox="0 0 480 ${h}" width="${w}" height="${Math.round(w * h / 480)}">${planBody()}${extra}</svg>`;
+}
+
+/* front door, plan view */
+function doorSVG() {
+    return `<svg viewBox="0 0 460 262" width="420" height="239">
+        ${lbl(80, 150, 'Inside', GR)}${lbl(80, 236, 'Outside', GR)}
+        <path d="M165 180 A130 130 0 0 1 295 50" fill="none" stroke="${GR}" stroke-width="3" stroke-dasharray="7 6"/>
+        <rect x="291" y="50" width="8" height="130" fill="#fff" stroke="${NV}" stroke-width="3"/>
+        <rect x="10" y="180" width="155" height="22" fill="${NV}"/>
+        <rect x="295" y="180" width="155" height="22" fill="${NV}"/>
+        <path class="tk" d="M165 210 V240 M295 210 V240" stroke="${GR}" stroke-width="3"/>
+        <path class="dim" d="M170 225 H290" stroke="${GR}" stroke-width="4" stroke-linecap="round"/>
+        <text class="dl slbl" x="230" y="258" text-anchor="middle" style="fill:${GR};font-size:30px;${NT}">?</text>
+    </svg>`;
+}
+
+/* bedroom and bathroom off a hallway */
+function bathSVG() {
+    return `<svg viewBox="0 0 400 270" width="400" height="270">
+        <rect x="14" y="20" width="372" height="200" fill="#fff"/>
+        <rect x="14" y="160" width="372" height="60" fill="${LT}"/>
+        <rect x="28" y="34" width="76" height="100" rx="4" fill="#fff" stroke="${NV}" stroke-width="2.5"/>
+        <rect x="34" y="40" width="29" height="14" rx="3" fill="#dfe3ec"/><rect x="69" y="40" width="29" height="14" rx="3" fill="#dfe3ec"/>
+        <path d="M28 64 H104" stroke="${NV}" stroke-width="2"/>
+        <rect x="326" y="28" width="52" height="52" fill="#fff" stroke="${NV}" stroke-width="2.5"/><path d="M326 28 L378 80" stroke="${NV}" stroke-width="1.5"/>
+        <rect x="232" y="28" width="62" height="24" rx="3" fill="#fff" stroke="${NV}" stroke-width="2.5"/>
+        <path d="M14 20 H386 V220 H14 Z" fill="none" stroke="${NV}" stroke-width="7"/>
+        <path d="M14 160 H160 M200 160 H250 M290 160 H386 M220 20 V160" fill="none" stroke="${NV}" stroke-width="6"/>
+        ${hDoor(160, 200, 160)}${hDoor(250, 290, 160)}
+        ${lbl(164, 104, 'Bedroom')}${lbl(318, 112, 'Bathroom')}
+        <text class="qm slbl" x="225" y="204" text-anchor="middle" style="fill:${GR};font-size:36px">?</text>
+        <path class="dim" d="M180 166 V190 H270 V166" fill="none" stroke="${PK}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="140" stroke-dashoffset="140"/>
+        <text class="lbl slbl" x="225" y="256" text-anchor="middle" style="fill:${PK};font-size:24px;${NT}" opacity="0">Within 3 m</text>
+    </svg>`;
+}
+
+function personSVG(x, c) {
+    return `<g stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none">
+        <circle cx="${x}" cy="196" r="15" fill="${c}"/><line x1="${x}" y1="212" x2="${x}" y2="262"/>
+        <polyline points="${x - 18},310 ${x},262 ${x + 18},310"/><polyline points="${x - 22},248 ${x},224 ${x + 22},248"/></g>`;
+}
+function bubble(x, txt, cls) {
+    const w = 190, x0 = x - w / 2, x1 = x + w / 2, r = 12;
+    return `<g class="${cls}" opacity="0" style="transform-box:fill-box;transform-origin:50% 100%">
+        <path d="M${x0 + r} 86 H${x1 - r} Q${x1} 86 ${x1} ${86 + r} V${138 - r} Q${x1} 138 ${x1 - r} 138 H${x + 10} L${x} 156 L${x - 10} 138 H${x0 + r} Q${x0} 138 ${x0} ${138 - r} V${86 + r} Q${x0} 86 ${x0 + r} 86 Z" fill="#fff" stroke="${NV}" stroke-width="3" stroke-linejoin="round"/>
+        <text x="${x}" y="120" text-anchor="middle" class="slbl" style="fill:${NV};font-size:24px">${txt}</text></g>`;
+}
+function roomScene(svg) {
+    svg.innerHTML = `<rect width="560" height="340" fill="#fff"/>
+        <rect x="0" y="312" width="560" height="28" fill="${LT}"/>
+        <polygon points="196,312 196,184 280,126 364,184 364,312" fill="${LT}" stroke="${NV}" stroke-width="4" stroke-linejoin="round"/>
+        <rect x="300" y="200" width="40" height="40" fill="#fff" stroke="${NV}" stroke-width="3"/><path d="M320 200v40M300 220h40" stroke="${NV}" stroke-width="2"/>
+        <g class="furn" opacity="0">
+            <rect x="214" y="262" width="76" height="22" rx="6" fill="#3a3f72"/>
+            <rect x="208" y="278" width="88" height="22" rx="6" fill="${NV}"/>
+            <rect x="214" y="298" width="6" height="12" fill="${NV}"/><rect x="284" y="298" width="6" height="12" fill="${NV}"/>
+            <line x1="336" y1="262" x2="336" y2="310" stroke="${NV}" stroke-width="4"/>
+            <polygon points="324,262 348,262 342,246 330,246" fill="${PK}"/>
+        </g>
+        ${personSVG(100, NV)}${personSVG(460, NV)}
+        ${bubble(100, 'So spacious!', 'b1')}${bubble(460, 'Too cramped!', 'b2')}
+        <rect x="16" y="16" width="270" height="44" rx="8" fill="${PK}"/>
+        <text x="151" y="46" text-anchor="middle" class="slbl" style="fill:#fff;font-size:22px;letter-spacing:.04em">Must feel spacious</text>`;
+    const furn = svg.querySelector('.furn'), b1 = svg.querySelector('.b1'), b2 = svg.querySelector('.b2');
+    const pop = (b, k) => { b.setAttribute('opacity', Math.min(1, k * 1.6)); b.style.transform = `scale(${(.6 + .4 * backOut(k)).toFixed(3)})`; };
+    return {
+        async run() {
+            furn.setAttribute('opacity', 0); pop(b1, 0); pop(b2, 0);
+            await wait(500);
+            await play(600, k => { const e = easeOut(k); furn.setAttribute('opacity', e); furn.setAttribute('transform', `translate(0 ${(-18 * (1 - e)).toFixed(1)})`); });
+            await wait(500);
+            await play(450, k => pop(b1, k));
+            await wait(700);
+            await play(450, k => pop(b2, k));
+        }
+    };
+}
+
+/* picture choices for tests */
+function testPic(k) { return icon(k, 92); }
+
+/* =========================================================
+   OVERVIEW SCREENS (animated, no buckles)
+   ========================================================= */
+function recapIntro(body) {
+    const items = ['Floor area under <b>60 m&sup2;</b>', 'Bedroom fits a <b>queen bed</b>', 'Nursery a <b>5 second</b> walk from the kitchen'];
+    const crit = el('div', 'ctab pk rv big', `<h3>Design criteria</h3>${items.map(t => `<div class="crow rv"><span class="box">${tickSVG}</span><span class="t">${t}</span></div>`).join('')}`);
+    crit.style.width = '600px';
+    const a1 = el('div', 'rv', flowArrow), prod = el('div', 'rv', planSVG(420));
+    const row = el('div', 'flow'); row.style.gap = '30px'; row.append(crit, a1, prod);
+    body.appendChild(row);
+    const rows = [...crit.querySelectorAll('.crow')], boxes = [...crit.querySelectorAll('.box')];
+    return {
+        reset() { [crit, a1, prod, ...rows].forEach(off); boxes.forEach(off); },
+        steps: [
+            async () => { say('<b>Design criteria</b> are the standards your design must meet to be successful.'); on(crit); await wait(300); await stagger(rows, 350); },
+            async () => { say('You write criteria for your client&rsquo;s home, then you draw the floor plan.'); on(a1); await wait(250); on(prod); await wait(400); },
+            async () => { say('At the end, you <b>test</b> your floor plan against each criterion.'); for (const b of boxes) { on(b); ping(b); await wait(450); } },
+            async () => { say('One standard is a <b>criterion</b>. Two or more are <b>criteria</b>.'); }
+        ]
+    };
+}
+
+function recapSpecific(body) {
+    body.classList.add('colb'); body.style.alignItems = 'flex-start'; body.style.gap = '50px';
+    const r1 = el('div', 'stk rv', `<span class="dlbl">Vague</span><div class="crit xl">The main bedroom must be <span class="w">big</span>. <span class="callout rv">How big?</span></div>`);
+    const r3 = el('div', 'stk rv', `<span class="dlbl">Specific</span><div class="crit xl tall">The main bedroom must fit a <span class="tagd"><span class="a qb">queen bed</span><i class="rv">Named standard</i></span> and be at least <span class="tagd"><span class="a">12 m&sup2;</span><i class="rv">Number</i></span>.</div>`);
+    body.append(r1, r3);
+    const w = r1.querySelector('.w'), call = r1.querySelector('.callout'), tags = [...r3.querySelectorAll('i')];
+    return {
+        reset() { [r1, r3, call, ...tags].forEach(off); w.className = 'w'; },
+        steps: [
+            async () => { say('Rule 1: is it <b>specific</b>?'); on(r1); },
+            async () => { say('<b>Big</b> is vague. How big? Everyone would judge it differently.'); w.classList.add('hl'); on(call); },
+            async () => {
+                say('Replace vague words with <b>numbers</b>, <b>quantities</b> or <b>named standards</b>.');
+                w.classList.remove('hl'); w.classList.add('x'); off(call);
+                await wait(300); on(r3); await wait(600); await stagger(tags, 500);
+            },
+            async () => { say('A queen bed is a named standard. In Australia, it is always 153 &times; 203 cm.'); ping(r3.querySelector('.qb')); }
+        ]
+    };
+}
+
+function recapTestable(body) {
+    const crit = el('div', 'crit md rv', 'My client must be able to walk from the kitchen to the nursery in under <span style="white-space:nowrap"><span class="a">5 seconds</span>.</span>');
+    crit.style.flex = '1';
+    const sc = el('div', 'scene rv'); sc.innerHTML = planSVG(500, true);
+    body.append(crit, sc); body.style.gap = '46px';
+    const s = sc.querySelector('svg'), p1 = s.querySelector('.p1'), p2 = s.querySelector('.p2'), dot = s.querySelector('.dot'), clk = s.querySelector('.tclk'), okc = s.querySelector('.okc'), noc = s.querySelector('.noc');
+    const L1 = p1.getTotalLength() || 194, L2 = p2.getTotalLength() || 341;
+    p1.style.strokeDasharray = L1; p2.style.strokeDasharray = L2;
+    const walk = (p, L, k) => { p.style.strokeDashoffset = L * (1 - k); const pt = p.getPointAtLength(L * k); dot.setAttribute('cx', pt.x.toFixed(1)); dot.setAttribute('cy', pt.y.toFixed(1)); };
+    const secs = v => { clk.textContent = v.toFixed(1) + ' s'; };
+    const init = () => { walk(p2, L2, 0); p1.setAttribute('opacity', 1); walk(p1, L1, 0); secs(0); okc.setAttribute('opacity', 0); noc.setAttribute('opacity', 0); };
+    init();
+    return {
+        reset() { [crit, sc].forEach(off); init(); },
+        steps: [
+            async () => { say('Rule 2: can you <b>test</b> it?'); on(crit); },
+            async () => { say('There must be a clear way to check it: a scale ruler, a timer, a compass or a survey.'); on(sc); },
+            async () => {
+                say('To test it, mark out the path at full size and time a walk.');
+                await wait(400);
+                await play(3100, k => { walk(p1, L1, k); secs(3.1 * k); });
+                await play(300, k => okc.setAttribute('opacity', k));
+                say('The walk takes <b>3.1 seconds</b>, so the floor plan passes.');
+            },
+            async () => {
+                say('What if the nursery were the bedroom at the other end?');
+                okc.setAttribute('opacity', 0); p1.setAttribute('opacity', .25); secs(0); walk(p2, L2, 0);
+                await wait(500);
+                await play(5500, k => { walk(p2, L2, k); secs(5.5 * k); });
+                await play(300, k => noc.setAttribute('opacity', k));
+                say('That walk takes <b>5.5 seconds</b>. It fails, so the plan would need to change.');
+            },
+            async () => { say('If you can&rsquo;t describe a test for a criterion, you can&rsquo;t prove your design meets it.'); }
+        ]
+    };
+}
+
+function recapAchievable(body) {
+    const res = el('div', 'ctab res big rv', `<h3>Our brief</h3>
+        <div class="crow"><span class="k">Client</span><span class="t">New parents</span></div>
+        <div class="crow"><span class="k">Floor area</span><span class="t"><span class="m m1">Max 60 m&sup2;</span></span></div>
+        <div class="crow"><span class="k">Storeys</span><span class="t"><span class="m m2">Single storey</span></span></div>`);
+    const right = el('div', 'col'); right.style.cssText = 'flex:1;gap:14px';
+    const l1 = el('div', 'dlbl rv', 'First draft');
+    const c1 = el('div', 'crit md rv', 'The home must have <span class="w w1">5 bedrooms</span> and a <span class="w w2">second storey</span>.');
+    const l2 = el('div', 'dlbl rv', 'Rewritten'); l2.style.marginTop = '26px';
+    const c2 = el('div', 'crit md rv', 'The home must have <span class="a">2 bedrooms</span> and be <span class="a">single storey</span>.');
+    right.append(l1, c1, l2, c2);
+    body.append(res, right); body.style.gap = '56px';
+    const w1 = c1.querySelector('.w1'), w2 = c1.querySelector('.w2'), m1 = res.querySelector('.m1'), m2 = res.querySelector('.m2');
+    return {
+        reset() { [res, l1, c1, l2, c2].forEach(off); w1.className = 'w w1'; w2.className = 'w w2'; m1.classList.remove('hl'); m2.classList.remove('hl'); },
+        steps: [
+            async () => { say('Rule 3: is it <b>achievable</b> within your client&rsquo;s brief?'); on(res); await wait(300); on(l1); on(c1); },
+            async () => { say('<b>5 bedrooms</b> won&rsquo;t fit in 60 m&sup2; once you add a kitchen, bathroom and living area.'); w1.classList.add('hl'); },
+            async () => { say('The brief says <b>single storey</b>, so a second storey isn&rsquo;t allowed.'); w1.classList.remove('hl'); w1.classList.add('x'); w2.classList.add('hl'); },
+            async () => {
+                say('Rewrite it to fit the <b>floor area, rules and time</b> in your brief.');
+                w2.classList.remove('hl'); w2.classList.add('x');
+                await wait(300); on(l2); on(c2); await wait(500); m1.classList.add('hl'); await wait(300); m2.classList.add('hl');
+            }
+        ]
+    };
+}
+
+function recapRules(body) {
+    const R = [
+        ['Is it <span>specific</span>?', 'Does it use numbers, quantities or named standards instead of vague words like &ldquo;big&rdquo;, &ldquo;close&rdquo; or &ldquo;bright&rdquo;?'],
+        ['Can you <span>test</span> it?', 'Is there a clear method to check if you&rsquo;ve met it? A scale ruler, a timer, a compass, a survey?'],
+        ['Is it <span>achievable</span>?', 'Can you actually reach it within the floor area, rules and time in your client&rsquo;s brief?']
+    ];
+    const wrap = el('div', 'rules');
+    const rows = R.map(([h, p], i) => { const r = el('div', 'rule rv', `<span class="n">${i + 1}</span><div class="tx"><h4>${h}</h4><p>${p}</p></div>`); wrap.appendChild(r); return r; });
+    body.appendChild(wrap);
+    return {
+        reset() { rows.forEach(off); },
+        steps: [
+            async () => { say('Ask three questions about every criterion. First: is it <b>specific</b>?'); on(rows[0]); },
+            async () => { say('Second: can you <b>test</b> it?'); on(rows[1]); },
+            async () => { say('Third: is it <b>achievable</b> within your client&rsquo;s brief?'); on(rows[2]); },
+            async () => { say('If a criterion fails any question, rewrite it. Now it&rsquo;s your turn.'); }
+        ]
+    };
+}
+
+/* =========================================================
+   SCREENS
+   ========================================================= */
+const OV = 5;
+const QS = [
+    { kind: 'recap', counter: 'Overview <b>1</b> / 5', build: recapIntro },
+    { kind: 'recap', counter: 'Overview <b>2</b> / 5', build: recapSpecific },
+    { kind: 'recap', counter: 'Overview <b>3</b> / 5', build: recapTestable },
+    { kind: 'recap', counter: 'Overview <b>4</b> / 5', build: recapAchievable },
+    { kind: 'recap', counter: 'Overview <b>5</b> / 5', build: recapRules, btnText: 'Start' },
+
+    { kind: 'mc', id: 'laundry-specific', title: 'Most specific', tag: 'Specific', prompt: 'Which criterion for a laundry is the most specific?',
+      opts: [
+        { t: 'It must be roomy and practical.', hint: 'Roomy and practical are vague words. How roomy? Practical for what?' },
+        { t: 'It should have plenty of bench space.', hint: 'How much is plenty? Each person would judge it differently.' },
+        { t: 'It must have 1.2 m of bench space.', hint: '' },
+        { t: 'It must be easy to get to.', hint: 'Easy for whom? Easy is a vague word, so this isn&rsquo;t specific.' }],
+      answer: 2, msg: '1.2 m is a measurement, so everyone would check it the same way.' },
+
+    { kind: 'tapword', id: 'spot-vague-home', title: 'Spot the vague word', tag: 'Specific', prompt: 'Tap the vague word in each criterion.',
+      rows: [
+        { s: 'The backyard must be large.', ans: ['large'], hint: 'In criterion 1, find the word you&rsquo;d have to ask &ldquo;how much?&rdquo; about.', fix: '50 m²' },
+        { s: 'The kitchen must have a 90 cm oven and lots of storage.', ans: ['lots'], hint: 'In criterion 2, 90 cm is a measurement, so that part is specific. Which word gives no amount?', fix: '6 cupboards' },
+        { s: 'The living room must seat 6 people and feel cosy.', ans: ['cosy'], hint: 'In criterion 3, 6 people is a number. Which word would people judge differently?', fix: '' }],
+      msg: 'Each vague word needs a number or a named standard, such as &ldquo;50 m&sup2;&rdquo; or &ldquo;6 cupboards&rdquo;.' },
+
+    { kind: 'mcside', id: 'door-specific', title: 'Make it specific', tag: 'Specific', prompt: 'Which words would make this criterion specific?', side: doorSide,
+      opts: [
+        { t: 'really, really wide', hint: 'Adding &ldquo;really&rdquo; doesn&rsquo;t give a measurement. How wide is really wide?' },
+        { t: 'wider than the other doors', hint: 'That depends on the other doors. A specific criterion doesn&rsquo;t change.' },
+        { t: 'at least 850 mm wide', hint: '' },
+        { t: 'wide, but not too wide', hint: 'That&rsquo;s still vague. Look for a measurement.' }],
+      answer: 2, msg: 'A width in millimetres is specific. Anyone can check it with a scale ruler.' },
+
+    { kind: 'mcside', id: 'very-close', title: 'Priya&rsquo;s claim', tag: 'Specific', prompt: 'Priya is writing a criterion for her floor plan. Is she right?', side: bathSide,
+      quote: '<span class="who">Priya</span>&ldquo;Adding <b>very</b> makes my criterion more specific: the bathroom must be very close to the bedroom.&rdquo;',
+      opts: [
+        { t: 'Yes. Very makes the word much stronger.', hint: '&ldquo;Very close&rdquo; is still a feeling, not a measurement. How close is very close?' },
+        { t: 'Yes. Architects describe rooms as close.', hint: 'Architects describe distances with numbers, such as metres on a plan.' },
+        { t: 'No. She should write extremely close.', hint: '&ldquo;Extremely&rdquo; is just as vague as &ldquo;very&rdquo;. Neither one gives a number.' },
+        { t: 'No. It&rsquo;s still vague. A distance like 3 m is specific.', hint: '' }],
+      answer: 3, msg: 'Words like &ldquo;very&rdquo; and &ldquo;really&rdquo; don&rsquo;t add detail. A number does: the bathroom must be within 3 m of the bedroom.' },
+
+    { kind: 'mcside', id: 'two-clients', title: 'Two testers', tag: 'Testable', prompt: 'Two people test the same living room. Why do they disagree?', side: roomSide,
+      opts: [
+        { t: 'One tester isn&rsquo;t looking properly.', hint: 'They can both see the room clearly. The problem is the criterion, not the testers.' },
+        { t: '&ldquo;Spacious&rdquo; means something different to each person.', hint: '' },
+        { t: 'The furniture moved between tests.', hint: 'It&rsquo;s the same room at the same time. Look at the word they&rsquo;re testing against.' },
+        { t: 'A room can&rsquo;t be tested at all.', hint: 'It can be tested if the criterion gives something to measure, such as floor area.' }],
+      answer: 1, msg: 'A vague criterion can&rsquo;t be tested fairly. Try: &ldquo;The living room must have at least 16 m&sup2; of floor space.&rdquo;' },
+
+    { kind: 'mcpic', id: 'pick-test-sun', title: 'Pick the test', tag: 'Testable', prompt: 'Which test checks this criterion?',
+      quote: '<span class="who">Main bedroom</span>&ldquo;Its window must face <b>east</b> to catch the morning sun.&rdquo;',
+      opts: [
+        { p: 'sruler', t: 'Scale ruler', hint: 'A scale ruler measures lengths on a plan, not which way a window faces.' },
+        { p: 'timer', t: 'Timer', hint: 'A timer measures time, not direction.' },
+        { p: 'compass', t: 'Compass', hint: '' },
+        { p: 'survey', t: 'Survey', hint: 'A survey collects opinions. Direction can be checked exactly.' }],
+      answer: 2, msg: 'A compass, or the north point on your plan, shows exactly which way the window faces.' },
+
+    { kind: 'match', id: 'match-tests-home', title: 'Match the test', tag: 'Testable', prompt: 'Drag the best test to each criterion.',
+      rows: [
+        { t: 'Hallway is at least <b>1 m wide</b>', k: 'sruler', hint: 'One criterion is a length on the plan. Which tool measures lengths on a scale drawing?' },
+        { t: 'Walk from the carport to the front door takes under <b>8 seconds</b>', k: 'timer', hint: 'One criterion is about time. Which tool measures seconds?' },
+        { t: 'Living room windows face <b>north</b>', k: 'compass', hint: 'One criterion is about direction. Which tool shows north?' },
+        { t: '<b>4 out of 5</b> clients say the layout suits them', k: 'survey', hint: 'One criterion is about what clients think. Which test collects opinions?' }],
+      msg: 'Each criterion names something you can measure, so each one has a clear test.' },
+
+    { kind: 'sort', id: 'sort-testable-home', title: 'Testable or not?', tag: 'Testable', prompt: 'Sort each criterion. Can you test it?',
+      bins: [['t', 'Testable', 'There&rsquo;s a clear way to check it'], ['n', 'Not testable', 'No clear way to check it']],
+      items: [
+        ['Hallway is at least 1 m wide', 't', '&ldquo;At least 1 m wide&rdquo; can be checked with a scale ruler.'],
+        ['Garage fits a 4.8 m car', 't', '&ldquo;Fits a 4.8 m car&rdquo; can be checked by measuring the garage on the plan.'],
+        ['Kitchen is within 4 m of the back door', 't', '&ldquo;Within 4 m of the back door&rdquo; can be measured on the plan.'],
+        ['4 of 5 clients like the layout', 't', 'Opinions can be tested too. A survey of 5 clients checks this one.'],
+        ['Feels homely', 'n', '&ldquo;Feels homely&rdquo; to whom? There&rsquo;s no clear way to check it.'],
+        ['Has a good flow', 'n', 'What is a &ldquo;good flow&rdquo;? There&rsquo;s nothing to measure.'],
+        ['Is big enough', 'n', '&ldquo;Big enough&rdquo; for what? There&rsquo;s nothing to measure.'],
+        ['Looks really nice', 'n', '&ldquo;Looks really nice&rdquo; has no measurement or method to check it.']],
+      msg: 'With a number or a clear method you can test it. Even opinions can be tested with a survey.' },
+
+    { kind: 'matrix', id: 'checklist-home', title: 'Run the checklist', tag: 'All three', pk: true, prompt: 'Ask the three questions about each criterion.',
+      rows: [
+        { t: 'The bathroom must have a 900 mm shower and be no larger than 6 m&sup2;.', a: 'yyy',
+          h: ['900 mm and 6 m&sup2; are measurements, so the bathroom criterion is specific.', 'A scale ruler can check both sizes on the plan, so the bathroom criterion is testable.', 'A 6 m&sup2; bathroom fits easily within the 60 m&sup2; brief, so it can be done.'] },
+        { t: 'The entry must be 1.2 m wide and feel welcoming.', a: 'nny',
+          h: ['&ldquo;Feel welcoming&rdquo; is vague. One vague phrase makes the whole entry criterion vague.', 'How would you test &ldquo;welcoming&rdquo;? The entry criterion has no clear method.', 'A 1.2 m wide entry fits within the brief, so it can be drawn.'] },
+        { t: 'The home must have 4 bedrooms of at least 12 m&sup2; each.', a: 'yyn',
+          h: ['4 bedrooms and 12 m&sup2; are exact, so the bedroom criterion is specific.', 'You can count the bedrooms and measure each one, so the bedroom criterion is testable.', '4 &times; 12 m&sup2; is 48 m&sup2;, leaving only 12 m&sup2; for everything else. It won&rsquo;t fit the brief.'] }],
+      msg: 'Only the bathroom criterion passes all three questions. The other two need rewriting.' },
+
+    { kind: 'mclist', id: 'best-rewrite-home', title: 'Best rewrite', tag: 'All three', pk: true, prompt: 'Which rewrite passes all three questions?',
+      quote: '<span class="who">First draft</span>&ldquo;The kitchen should be close to the dining area.&rdquo;',
+      opts: [
+        { t: 'The kitchen should be really, really close to the dining area.', hint: '&ldquo;Really, really close&rdquo; is still vague. How close is that?' },
+        { t: 'The kitchen bench must be within 2 m of the dining table.', hint: '' },
+        { t: 'The kitchen bench must be within 2 m of the dining table, in an 80 m&sup2; home.', hint: 'It&rsquo;s specific and testable, but the brief allows a maximum of 60 m&sup2;.' },
+        { t: 'The kitchen should be close enough to make dinners feel cosy.', hint: 'How would you test if dinner feels cosy? There&rsquo;s no clear method.' }],
+      answer: 1, msg: '2 m is specific, a scale ruler can test it, and it fits within the brief.' }
+];
+const TOTAL = QS.length;
+const SCORED = QS.filter(q => q.id);
+SCORED.forEach((q, i) => { q.n = i + 1; q.counter = `Question <b>${i + 1}</b> / ${SCORED.length}`; });
+const CHIP = { recap: 'Overview', mc: 'Multiple choice', mclist: 'Multiple choice', mcside: 'Multiple choice', mcpic: 'Multiple choice', tapword: 'Spot the word',
+    sort: 'Drag and drop', match: 'Drag and match', matrix: 'Checklist', cloze: 'Fill the gaps' };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* sides for mcside */
+function doorSide() {
+    const c = el('div', 'col'); c.style.cssText = 'gap:14px;width:470px;flex-shrink:0';
+    const s = el('div', 'crit sm', 'The front door must be <span class="w hl">wide</span>.');
+    const sc = el('div', 'scene'); sc.style.padding = '14px 20px 6px'; sc.innerHTML = doorSVG();
+    c.append(s, sc);
+    return { el: c, done: async () => {
+        const w = s.querySelector('.w'); w.className = 'a pop-in'; w.textContent = 'at least 850 mm wide';
+        const v = sc.querySelector('svg'), dim = v.querySelector('.dim'), tk = v.querySelector('.tk'), dl = v.querySelector('.dl');
+        tk.setAttribute('stroke', PK); dim.setAttribute('stroke', PK); dim.style.strokeDasharray = 120; dim.style.strokeDashoffset = 120;
+        dl.textContent = '850 mm'; dl.style.fill = PK; dl.style.fontSize = '26px';
+        await play(600, k => { dim.style.strokeDashoffset = (120 * (1 - easeOut(k))).toFixed(1); });
+    } };
+}
+function bathSide() {
+    const sc = el('div', 'scene'); sc.style.padding = '10px 4px 4px'; sc.innerHTML = bathSVG();
+    return { el: sc, done: async () => {
+        const s = sc.querySelector('svg'), qm = s.querySelector('.qm'), dim = s.querySelector('.dim'), lb = s.querySelector('.lbl');
+        qm.setAttribute('opacity', 0);
+        await play(700, k => dim.setAttribute('stroke-dashoffset', (140 * (1 - easeInOut(k))).toFixed(1)));
+        await play(350, k => lb.setAttribute('opacity', k));
+    } };
+}
+function roomSide() {
+    const sc = el('div', 'scene'); sc.innerHTML = `<svg viewBox="0 0 560 340" width="560" height="340"></svg>`;
+    const rp = el('button', 'replay', `${replayIcon}<span>Replay</span>`); sc.appendChild(rp);
+    const S = roomScene(sc.querySelector('svg'));
+    const go = () => { runId++; S.run(); };
+    rp.onclick = go;
+    return { el: sc, start: go };
+}
+
+/* ========================== Buckles (localStorage) ======================= */
+/* Same storage and rules as the other checking for understanding pages: one shared
+   'buckles-shared' record, keys namespaced by page, one buckle per question, awarded
+   the first time the question is answered correctly and never again. */
+const PAGE_ID = 'design-criteria-floor-plan-cfu';
+const Buckles = {
+    key: 'buckles-shared',
+    posKey: 'pos-' + PAGE_ID,
+    ns(id) { return PAGE_ID + ':' + id; },
+    load() { try { return JSON.parse(localStorage.getItem(this.key)) || {}; } catch (e) { return {}; } },
+    save(d) { try { localStorage.setItem(this.key, JSON.stringify(d)); } catch (e) {} },
+    isDone(id) { return !!this.load()[this.ns(id)]; },
+    award(id, n) { const d = this.load(); const k = this.ns(id); if (!d[k]) { d[k] = n; this.save(d); } },
+    total() { return Object.values(this.load()).reduce((a, b) => a + b, 0); },
+    setPos(i) { try { localStorage.setItem(this.posKey, String(i)); } catch (e) {} },
+    getPos() { try { const v = parseInt(localStorage.getItem(this.posKey), 10); return isNaN(v) ? 0 : v; } catch (e) { return 0; } }
+};
+const BMAX = SCORED.length;
+function refreshCount() { $('#buckleCount').textContent = Buckles.total(); }
+function celebrate(n) {
+    const a = $('#award');
+    $('#awardText').textContent = '+' + n + ' Buckle' + (n > 1 ? 's' : '') + '!';
+    a.classList.remove('hide'); a.classList.add('show');
+    burstConfetti();
+    setTimeout(() => { a.classList.remove('show'); a.classList.add('hide'); setTimeout(() => a.classList.remove('hide'), 360); }, 1100);
+}
+function burstConfetti() {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'confetti-canvas';
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d'), dpr = window.devicePixelRatio || 1;
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+    const colors = ['#ea008a', '#1b1f45', '#f7a8d4', '#c3c6d0'], cx = innerWidth / 2, cy = innerHeight / 2, parts = [];
+    for (let i = 0; i < 150; i++) {
+        const angle = Math.random() * Math.PI * 2, speed = 4 + Math.random() * 10;
+        parts.push({ x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 4, size: 5 + Math.random() * 7,
+            color: colors[Math.floor(Math.random() * colors.length)], rot: Math.random() * Math.PI, vrot: (Math.random() - .5) * .3, life: 0 });
+    }
+    const gravity = 0.22, drag = 0.992; let frame = 0;
+    (function tick() {
+        frame++;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        parts.forEach(p => {
+            p.vx *= drag; p.vy = p.vy * drag + gravity; p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.life++;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.max(0, 1 - p.life / 95);
+            ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
+        });
+        if (frame < 95) requestAnimationFrame(tick); else canvas.remove();
+    })();
+}
+
+/* ---------- flow ---------- */
+let qi = 0, firstTry = {}, anyWrong = false, mode = 'check', cur = null;
+function render(atEnd) {
+    runId++; FAST = false; back.hidden = true;
+    content.innerHTML = ''; anyWrong = false; mode = 'check';
+    const q = QS[qi];
+    counter.innerHTML = q.counter;
+    Buckles.setPos(qi);
+    progress.style.width = (qi / TOTAL * 100) + '%';
+    const wrap = el('div', 'q');
+    $('#stage').classList.toggle('ov', q.kind === 'recap');
+    if (q.kind === 'recap') {
+        const body = el('div', 'body'); body.style.margin = '0'; wrap.appendChild(body); content.appendChild(wrap);
+        cur = KINDS.recap(q, body);
+        mode = 'ov'; btn.hidden = false; btn.disabled = false; btn.classList.remove('pop-in'); back.hidden = false;
+        if (atEnd) ovShow(cur.steps.length - 1); else { cur.i = 0; ovRun(); }
+        return;
+    }
+    wrap.appendChild(el('div', 'qhead', `<div class="qtitle">${q.title}</div><div class="tchip">${CHIP[q.kind]}</div><div class="sctag${q.pk ? ' pk' : ''}">${q.tag}</div>`));
+    wrap.appendChild(el('div', 'prompt', q.prompt));
+    const body = el('div', 'body'); wrap.appendChild(body); content.appendChild(wrap);
+    cur = KINDS[q.kind](q, body);
+    btn.hidden = false; btn.classList.remove('pop-in');
+    if (!q.id) {
+        mode = 'next'; btn.textContent = q.btnText || 'Next'; btn.disabled = !!cur.lock;
+        if (cur.start) cur.start();
+        return;
+    }
+    say(Buckles.isDone(q.id) ? `${cur.instr} You&rsquo;ve already earned this buckle.` : cur.instr);
+    btn.textContent = 'Check';
+    refresh();
+    if (cur.start) cur.start();
+}
+function unlock() { if (mode !== 'next' || !btn.disabled) return; btn.disabled = false; btn.classList.remove('pop-in'); void btn.offsetWidth; btn.classList.add('pop-in'); }
+function refresh() { if (mode === 'check') btn.disabled = !cur.ready(); }
+function check() {
+    const r = cur.check(), q = QS[qi];
+    if (!r.ok) { anyWrong = true; say(`<b class="no">Not quite.</b> ${r.hint}`); refresh(); return; }
+    if (!anyWrong) firstTry[q.id] = true;
+    say(`<b>Correct.</b> ${q.msg}`);
+    if (!Buckles.isDone(q.id)) { Buckles.award(q.id, 1); refreshCount(); celebrate(1); }
+    mode = 'next'; btn.disabled = false; btn.textContent = qi === TOTAL - 1 ? 'Finish' : 'Next';
+    btn.classList.remove('pop-in'); void btn.offsetWidth; btn.classList.add('pop-in');
+    if (cur.done) cur.done();
+}
+const back = $('#back');
+function ovUI() {
+    const n = cur.steps.length, lastScreen = !QS[qi + 1] || QS[qi + 1].kind !== 'recap';
+    btn.textContent = cur.i === n - 1 && lastScreen ? 'Start' : 'Next';
+    back.disabled = cur.i === 0 && qi === 0;
+    progress.style.width = ((qi + (cur.i + 1) / n) / TOTAL * 100) + '%';
+}
+async function ovRun() {
+    const id = ++runId; cur.running = true; ovUI();
+    await cur.steps[cur.i]();
+    if (id !== runId) return;
+    FAST = false; cur.running = false;
+}
+async function ovShow(k) {
+    runId++; const id = runId; cur.reset(); FAST = true;
+    for (let j = 0; j <= k; j++) await cur.steps[j]();
+    FAST = false; if (id !== runId) return;
+    cur.i = k; cur.running = false; ovUI();
+}
+back.onclick = () => {
+    if (mode !== 'ov' || back.disabled) return;
+    if (cur.i > 0) ovShow(cur.i - 1);
+    else if (qi > 0 && QS[qi - 1].kind === 'recap') { qi--; render(true); }
+};
+btn.onclick = () => {
+    if (btn.disabled) return;
+    if (mode === 'ov') {
+        if (cur.running) { skipAnim(); return; }
+        if (cur.i < cur.steps.length - 1) { cur.i++; ovRun(); }
+        else { qi++; render(); }
+        return;
+    }
+    if (mode === 'check') check();
+    else if (qi === TOTAL - 1) finish();
+    else { qi++; render(); }
+};
+function finish() {
+    runId++; back.hidden = true;
+    $('#stage').classList.remove('ov');
+    content.innerHTML = '';
+    btn.hidden = true;
+    counter.innerHTML = '<b>Complete</b>';
+    progress.style.width = '100%';
+    Buckles.setPos(TOTAL);
+    const earned = SCORED.filter(q => Buckles.isDone(q.id)).length;
+    say('Take a screenshot of this screen and paste it into Stile as evidence of your work.');
+    const c = el('div', 'center');
+    const card = el('div', 'scorecard pop-in', `<img src="buckle.svg" alt="" class="done-buckle" onerror="this.style.display='none'"><div class="big">${earned} / ${BMAX}</div><div class="dlbl">Buckles earned</div>`);
+    const again = el('button', 'again', 'Start again');
+    again.onclick = () => { qi = 0; firstTry = {}; Buckles.setPos(0); render(); };
+    c.append(card, again); content.appendChild(c);
+}
+
+/* ---------- multiple choice core ---------- */
+function mcCore(els, q, extra = {}) {
+    let sel = null;
+    els.forEach((b, i) => b.onclick = () => {
+        if (mode !== 'check' || b.classList.contains('wrong')) return;
+        els.forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel = i; refresh();
+    });
+    return {
+        instr: extra.instr || 'Choose an answer, then press <b>Check</b>.',
+        ready: () => sel !== null,
+        check() {
+            const b = els[sel];
+            b.classList.remove('sel');
+            if (sel === q.answer) { b.classList.add('right'); els.forEach(x => x.disabled = true); return { ok: true }; }
+            b.classList.add('wrong'); b.disabled = true;
+            const h = q.opts[sel].hint; sel = null; return { ok: false, hint: h };
+        },
+        done: extra.done, start: extra.start
+    };
+}
+const L = 'ABCD';
+const optList = (q, cls = 'opts') => { const g = el('div', cls); const els = q.opts.map((o, i) => { const b = el('button', 'opt', `<span class="l">${L[i]}</span><span>${o.t}</span>`); g.appendChild(b); return b; }); return [g, els]; };
+
+const KINDS = {
+    recap(q, body) { return q.build(body); },
+    mc(q, body) {
+        const [g, els] = optList(q, 'opts g2');
+        body.appendChild(g);
+        return mcCore(els, q);
+    },
+    mclist(q, body) {
+        body.classList.add('colb'); body.style.alignItems = 'stretch';
+        const [g, els] = optList(q);
+        body.append(el('div', 'quote', q.quote), g);
+        return mcCore(els, q);
+    },
+    mcside(q, body) {
+        const S = q.side();
+        const col = el('div', 'col'); col.style.cssText = 'flex:1;gap:14px';
+        if (q.quote) col.appendChild(el('div', 'quote', q.quote));
+        const [g, els] = optList(q); col.appendChild(g);
+        body.append(S.el, col);
+        return mcCore(els, q, { done: S.done, start: S.start });
+    },
+    mcpic(q, body) {
+        body.classList.add('colb'); body.style.alignItems = 'stretch';
+        const g = el('div', 'pgrid');
+        const els = q.opts.map((o, i) => { const b = el('button', 'pcard', `<span class="l">${L[i]}</span>${testPic(o.p)}<span class="cap">${o.t}</span>`); g.appendChild(b); return b; });
+        body.append(el('div', 'quote', q.quote), g);
+        return mcCore(els, q);
+    },
+    tapword(q, body) {
+        const wrap = el('div', 'twrows');
+        const sel = q.rows.map(() => null);
+        const rows = q.rows.map((r, ri) => {
+            const row = el('div', 'twrow', `<span class="n">${ri + 1}</span>`);
+            const line = el('div', 'twline');
+            const toks = r.s.split(' ').map(w => {
+                const b = el('button', 'tw', w); b.word = w.replace(/[.,]/g, '').toLowerCase();
+                b.onclick = () => {
+                    if (mode !== 'check' || row.done || b.classList.contains('wrong')) return;
+                    toks.forEach(x => x.classList.remove('sel')); b.classList.add('sel'); sel[ri] = b; refresh();
+                };
+                line.appendChild(b); return b;
+            });
+            row.appendChild(line);
+            const fx = el('span', 'fix'); row.appendChild(fx);
+            wrap.appendChild(row);
+            return { row, toks, r, fx };
+        });
+        body.appendChild(wrap);
+        return {
+            instr: 'Tap one word in each criterion, then press <b>Check</b>.',
+            ready: () => sel.every(Boolean),
+            check() {
+                let hint = null, bad = 0;
+                rows.forEach((R, i) => {
+                    if (R.row.done) return;
+                    const b = sel[i]; b.classList.remove('sel');
+                    if (R.r.ans.includes(b.word)) {
+                        R.row.done = true; R.toks.forEach(t => { t.disabled = true; if (R.r.ans.includes(t.word)) t.classList.add('right'); });
+                    } else { bad++; b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong'); b.disabled = true; sel[i] = null; if (!hint) hint = R.r.hint; }
+                });
+                return bad ? { ok: false, hint: (bad > 1 ? `${bad} words need changing. ` : '') + hint } : { ok: true };
+            }
+        };
+    },
+    sort(q, body) {
+        const wrap = el('div', 'sort');
+        const mk = ([k, h, sub], pk) => { const b = el('div', 'bin' + (pk ? ' pk' : ''), `<h3>${h}<small>${sub}</small></h3><div class="area"></div>`); b.tabIndex = 0; return b; };
+        const b1 = mk(q.bins[0], true), b2 = mk(q.bins[1]);
+        const pool = el('div', 'pool');
+        wrap.append(b1, pool, b2); body.appendChild(wrap);
+        const zPool = { el: pool, box: pool, cap: Infinity, pool: true };
+        const zones = [{ el: b1, box: b1.querySelector('.area'), cap: Infinity, key: q.bins[0][0] }, { el: b2, box: b2.querySelector('.area'), cap: Infinity, key: q.bins[1][0] }];
+        const D = dnd(zPool, zones, () => refresh());
+        shuffle(q.items).forEach(([t, k, h]) => { const tl = D.tile(t, k); tl.classList.add('sm'); tl.h = h; pool.appendChild(tl); });
+        return {
+            instr: 'Drag each criterion into a group (or tap a tile, then a group), then press <b>Check</b>.',
+            ready: () => !pool.querySelector('.tile'),
+            check() {
+                const wrong = [];
+                zones.forEach(z => z.box.querySelectorAll('.tile').forEach(t => {
+                    t.classList.remove('wrong'); void t.offsetWidth;
+                    if (t.k === z.key) t.classList.add('right'); else { t.classList.add('wrong'); wrong.push(t.h); }
+                }));
+                return wrong.length ? { ok: false, hint: (wrong.length > 1 ? `${wrong.length} tiles need moving. ` : '') + wrong[0] } : { ok: true };
+            }
+        };
+    },
+    match(q, body) {
+        const wrap = el('div', 'match');
+        const rowsEl = el('div', 'mrows');
+        const pool = el('div', 'pool col1 mpool');
+        wrap.append(rowsEl, pool); body.appendChild(wrap);
+        const zones = q.rows.map(r => {
+            const row = el('div', 'mrow', `<div class="mt"><span>${r.t}</span></div>${rowArrow}`);
+            const s = el('div', 'slot'); s.tabIndex = 0; row.appendChild(s); rowsEl.appendChild(row);
+            return { el: s, box: s, cap: 1, key: r.k, hint: r.hint, onPut: () => s.classList.add('filled'), onTake: () => s.classList.remove('filled') };
+        });
+        const D = dnd({ el: pool, box: pool, cap: Infinity, pool: true }, zones, () => { zones.forEach(z => z.el.classList.remove('wrong')); refresh(); });
+        shuffle(Object.keys(TEST)).forEach(k => pool.appendChild(D.tile(`${icon(k, 34, 'ti')}<span>${TEST[k]}</span>`, k)));
+        return {
+            instr: 'Drag a test onto each criterion (or tap a test, then a gap), then press <b>Check</b>.',
+            ready: () => zones.every(z => z.box.querySelector('.tile')),
+            check: () => slotCheck(zones, z => z.hint, 'tests need moving')
+        };
+    },
+    cloze(q, body) {
+        body.classList.add('colb'); body.style.alignItems = 'stretch'; body.style.gap = '20px';
+        body.appendChild(resChip());
+        const cz = el('div', 'cloze'); body.appendChild(cz);
+        const zones = q.answer.map((a, i) => {
+            cz.appendChild(document.createTextNode((i ? ' ' : '') + q.parts[i] + ' '));
+            const s = el('span', 'slot'); s.tabIndex = 0; cz.appendChild(s);
+            return { el: s, box: s, cap: 1, key: a, onPut: () => s.classList.add('filled'), onTake: () => s.classList.remove('filled') };
+        });
+        cz.appendChild(document.createTextNode(q.parts[q.answer.length].trim()));
+        const pool = el('div', 'pool'); pool.style.minHeight = '84px'; body.appendChild(pool);
+        const D = dnd({ el: pool, box: pool, cap: Infinity, pool: true }, zones, () => { zones.forEach(z => z.el.classList.remove('wrong')); refresh(); });
+        shuffle(q.tiles).forEach(t => pool.appendChild(D.tile(t, t)));
+        return {
+            instr: 'Drag a tile into each gap (or tap a tile, then a gap), then press <b>Check</b>.',
+            ready: () => zones.every(z => z.box.querySelector('.tile')),
+            check: () => slotCheck(zones, (z, t) => q.hints[t.k] || 'Read the words around each gap. Does that tile fit there?', 'tiles need changing')
+        };
+    },
+    matrix(q, body) {
+        body.classList.add('colb'); body.style.alignItems = 'stretch'; body.style.gap = '14px';
+        body.appendChild(resChip());
+        const mx = el('div', 'mx');
+        mx.appendChild(el('div', 'h', ''));
+        ['Specific', 'Testable', 'Achievable'].forEach((h, i) => mx.appendChild(el('div', 'h', `<span class="n">${i + 1}</span>${h}`)));
+        const cells = [];
+        q.rows.forEach((r, ri) => {
+            mx.appendChild(el('div', 'ct', r.t));
+            for (let ci = 0; ci < 3; ci++) {
+                const c = el('div', 'cell'), b = el('button', 'tog');
+                b.setAttribute('aria-label', ['Specific', 'Testable', 'Achievable'][ci] + ', criterion ' + (ri + 1));
+                b.v = 'n'; b.className = 'tog n'; b.innerHTML = crossSVG; b.want = r.a[ci]; b.hint = r.h[ci];
+                b.onclick = () => {
+                    if (mode !== 'check' || b.disabled) return;
+                    b.v = b.v === 'y' ? 'n' : 'y';
+                    b.className = 'tog ' + b.v; b.innerHTML = b.v === 'y' ? tickSVG : crossSVG;
+                    refresh();
+                };
+                c.appendChild(b); mx.appendChild(c); cells.push(b);
+            }
+        });
+        body.appendChild(mx);
+        return {
+            instr: 'Tap a box to change &#10007; to &#10003;, then press <b>Check</b>.',
+            ready: () => true,
+            check() {
+                let hint = null, bad = 0;
+                cells.forEach(b => {
+                    if (b.disabled) return;
+                    b.classList.remove('wrong'); void b.offsetWidth;
+                    if (b.v === b.want) { b.classList.add('right'); b.disabled = true; }
+                    else { bad++; b.classList.add('wrong'); if (!hint) hint = b.hint; }
+                });
+                return bad ? { ok: false, hint: (bad > 1 ? `${bad} boxes need changing. ` : '') + hint } : { ok: true };
+            }
+        };
+    }
+};
+function slotCheck(zones, hintFor, many) {
+    let hint = null, bad = 0;
+    zones.forEach(z => {
+        const t = z.box.querySelector('.tile'); z.el.classList.remove('wrong');
+        if (!t || z.locked) return;
+        t.classList.remove('wrong'); void t.offsetWidth;
+        if (t.k === z.key) { t.classList.add('right'); z.locked = true; }
+        else { bad++; t.classList.add('wrong'); z.el.classList.add('wrong'); if (!hint) hint = hintFor(z, t); }
+    });
+    return bad ? { ok: false, hint: (bad > 1 ? `${bad} ${many}. ` : '') + hint } : { ok: true };
+}
+
+/* ---------- drag and drop (drag, or tap a tile then tap a target) ---------- */
+function dnd(pool, zones, onChange) {
+    let sel = null;
+    const all = () => [pool, ...zones];
+    const zoneOf = t => all().find(z => z.box.contains(t));
+    const armAll = on => zones.forEach(z => z.el.classList.toggle('armed', on && !z.locked));
+    const deselect = () => { if (sel) sel.classList.remove('sel'); sel = null; armAll(false); };
+    function moveTo(t, z) {
+        const from = zoneOf(t);
+        t.style.transform = ''; t.classList.remove('wrong');
+        z.box.appendChild(t);
+        if (from && from !== z && from.onTake) from.onTake(t);
+        if (z.onPut) z.onPut(t);
+        deselect(); onChange();
+    }
+    function put(t, z) {
+        const from = zoneOf(t);
+        if (z.locked || from === z) { t.style.transform = ''; return; }
+        if (z.cap === 1) {
+            const ex = z.box.querySelector('.tile');
+            if (ex) { if (ex.classList.contains('right')) { t.style.transform = ''; return; } moveTo(ex, pool); }
+        }
+        moveTo(t, z);
+    }
+    const hit = (x, y) => all().find(z => { const r = z.el.getBoundingClientRect(); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom; });
+    all().forEach(z => {
+        const act = () => { if (sel && !z.locked) put(sel, z); };
+        z.el.addEventListener('click', act);
+        z.el.addEventListener('keydown', e => { if (e.target === z.el && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); act(); } });
+    });
+    function tile(html, key) {
+        const t = el('span', 'tile', html);
+        t.k = key;
+        t.tabIndex = 0; t.setAttribute('role', 'button');
+        const tap = () => {
+            if (t.classList.contains('right')) return;
+            t.style.transform = '';
+            const z = zoneOf(t);
+            if (z !== pool) { if (sel && sel !== t && !z.locked) put(sel, z); else put(t, pool); return; }
+            if (sel === t) { deselect(); return; }
+            deselect(); sel = t; t.classList.add('sel'); armAll(true);
+        };
+        t.addEventListener('click', e => { if (!t.classList.contains('right')) e.stopPropagation(); });
+        t.addEventListener('pointerdown', e => {
+            if (t.classList.contains('right') || e.button > 0) return;
+            e.preventDefault(); e.stopPropagation(); t.setPointerCapture(e.pointerId);
+            const sx = e.clientX, sy = e.clientY; let moved = false;
+            const move = ev => {
+                const dx = ev.clientX - sx, dy = ev.clientY - sy;
+                if (!moved && Math.hypot(dx, dy) > 6) { moved = true; t.classList.add('drag'); }
+                if (!moved) return;
+                t.style.transform = `translate(${dx / scaleK}px, ${dy / scaleK}px)`;
+                const h = hit(ev.clientX, ev.clientY);
+                all().forEach(z => z.el.classList.toggle('hover', z === h));
+            };
+            const up = ev => {
+                t.removeEventListener('pointermove', move); t.removeEventListener('pointerup', up); t.removeEventListener('pointercancel', up);
+                t.classList.remove('drag'); all().forEach(z => z.el.classList.remove('hover'));
+                if (!moved) { tap(); return; }
+                const h = hit(ev.clientX, ev.clientY);
+                if (h) put(t, h); else t.style.transform = '';
+            };
+            t.addEventListener('pointermove', move); t.addEventListener('pointerup', up); t.addEventListener('pointercancel', up);
+        });
+        t.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); tap(); } });
+        return t;
+    }
+    return { tile };
+}
+
+/* ---------- scale to window ---------- */
+function fit() {
+    const st = $('#stage');
+    scaleK = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    st.style.transform = `scale(${scaleK})`;
+    st.style.margin = `${(720 * scaleK - 720) / 2}px ${(1280 * scaleK - 1280) / 2}px`;
+}
+window.addEventListener('resize', fit);
+window.addEventListener('storage', e => { if (e.key === 'buckles-shared') refreshCount(); });
+fit(); refreshCount();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+    fit(); refreshCount();
+    const pos = Buckles.getPos();
+    if (pos >= TOTAL) { qi = TOTAL - 1; finish(); } else { qi = Math.max(0, pos); render(); }
+});
+</script>
+</body>
+</html>
