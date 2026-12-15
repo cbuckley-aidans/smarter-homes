@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Queenslander Flashcards</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect x='7' y='13' width='32' height='44' rx='5' fill='%231b1f45' stroke='%23fff' stroke-width='2.5' transform='rotate(-12 23 35)'/%3E%3Crect x='24' y='8' width='32' height='44' rx='5' fill='%23ea008a' stroke='%23fff' stroke-width='2.5' transform='rotate(9 40 30)'/%3E%3Crect x='31' y='17' width='15' height='4' rx='2' fill='%23fff' transform='rotate(9 40 30)'/%3E%3C/svg%3E">
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600;700;800;900&family=Barlow+Condensed:wght@700;800;900&display=swap" rel="stylesheet">
+<style>
+    :root {
+        --navy: #1b1f45;
+        --pink: #ea008a;
+        --mid-grey: #9a9a9a;
+        --light-grey: #e8e8e8;
+        --blank: #f0f3f6;
+        --tint: #e9ecf5;
+        --cond: 'Barlow Condensed', 'Helvetica Neue', Helvetica, Arial, sans-serif;
+        --ease: cubic-bezier(.2,.8,.2,1);
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; background: #eaeaea; color: var(--navy);
+        display: flex; align-items: center; justify-content: center; overflow: hidden; -webkit-user-select: none; user-select: none; }
+    .stage { width: 1280px; height: 720px; background: #fff; border-top: 6px solid var(--navy); position: relative; padding: 36px 64px 0; flex-shrink: 0; overflow: hidden; transform-origin: center; }
+    .top { gap: 24px; display: flex; justify-content: space-between; align-items: flex-end; border-bottom: 4px solid var(--navy); padding-bottom: 12px; height: 70px; }
+    .sheet-title { white-space: nowrap; flex: 1; min-width: 0; overflow: hidden; font-family: var(--cond); font-size: 42px; font-weight: 900; text-transform: uppercase; letter-spacing: .01em; margin: 0; line-height: 1; }
+    .sheet-title span { color: var(--pink); }
+    .topr { display: flex; align-items: center; gap: 22px; }
+    .counter { white-space: nowrap; font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .08em; color: var(--mid-grey); text-transform: uppercase; display: flex; align-items: center; gap: 22px; }
+    .counter b { color: var(--navy); }
+    .snd { width: 40px; height: 40px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; color: var(--navy); cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0; }
+    .snd svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+    .snd.on { background: var(--navy); color: #fff; }
+    .content { position: absolute; left: 64px; right: 64px; top: 124px; bottom: 108px; }
+    .caption { position: absolute; left: 64px; right: 64px; bottom: 28px; min-height: 60px; display: flex; align-items: center; gap: 16px; font-size: 25px; font-weight: 500; line-height: 1.32; }
+    .caption::before { content: ''; width: 10px; height: 10px; background: var(--pink); flex-shrink: 0; }
+    .caption .txt { flex: 1; }
+    .caption b { color: var(--pink); font-weight: 800; }
+    .caption b.no { color: var(--navy); }
+    .caption .in { animation: capIn .45s var(--ease); display: block; }
+    @keyframes capIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+    .progress { position: absolute; left: 0; bottom: 0; height: 6px; background: var(--pink); width: 0; transition: width .6s var(--ease); }
+    .btns { display: flex; gap: 12px; flex-shrink: 0; }
+    .next, .btn2 { font-family: var(--cond); font-size: 26px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; border-radius: 8px; padding: 12px 30px; cursor: pointer; }
+    .next { background: var(--pink); color: #fff; border: 3px solid var(--pink); }
+    .next:disabled { background: #c3c6d0; border-color: #c3c6d0; cursor: default; }
+    .btn2 { background: #fff; color: var(--navy); border: 3px solid var(--navy); }
+    .btn2:hover { background: var(--blank); }
+    button:focus-visible { outline: 3px solid var(--pink); outline-offset: 3px; }
+    .next:focus-visible { outline-color: var(--navy); }
+    .pop-in { animation: capIn .45s var(--ease); }
+    @keyframes shake { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+
+    /* photos */
+    .photo { position: relative; width: 100%; height: 100%; border-radius: 8px; overflow: hidden; background: var(--blank); }
+    .photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    .ph { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 3px dashed #c3c6d0; border-radius: 8px;
+        font-family: var(--cond); text-transform: uppercase; letter-spacing: .08em; color: var(--mid-grey); text-align: center; padding: 8px; }
+    .ph svg { width: 46%; max-width: 170px; height: auto; }
+    .ph b { font-size: 26px; font-weight: 900; color: var(--navy); line-height: 1; }
+    .ph span { font-size: 15px; font-weight: 800; }
+    .photo img { opacity: 0; transition: opacity .4s var(--ease); }
+    .photo.done img { opacity: 1; }
+    .ld { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; border-radius: 8px;
+        background: linear-gradient(100deg, var(--blank) 30%, #fff 50%, var(--blank) 70%) var(--blank); background-size: 300% 100%; animation: shimmer 1.4s linear infinite;
+        font-family: var(--cond); font-size: 16px; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; color: var(--mid-grey); }
+    .ld i { width: 46px; height: 46px; border-radius: 50%; border: 5px solid #d9dce6; border-top-color: var(--pink); animation: spin .8s linear infinite; }
+    .photo.loading .ld { display: flex; }
+    .photo.loading .ph { visibility: hidden; }
+    .pcard .ld i { width: 36px; height: 36px; border-width: 4px; }
+    @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* play */
+    .play { display: grid; grid-template-columns: 612px 1fr; gap: 32px; height: 100%; align-items: center; }
+    .cwrap { position: relative; width: 584px; height: 470px; perspective: 1800px; }
+    .stk { position: absolute; inset: 0; border-radius: 14px; background: var(--navy); border: 3px solid var(--navy); transition: transform .4s var(--ease), opacity .3s; }
+    .stk::after { content: ''; position: absolute; inset: 8px; border: 2px solid rgba(234,0,138,.5); border-radius: 8px; }
+    .card { position: absolute; inset: 0; transform-style: preserve-3d; z-index: 5; }
+    .face { position: absolute; inset: 0; -webkit-backface-visibility: hidden; backface-visibility: hidden; border: 3px solid var(--navy); border-radius: 14px; background: #fff; overflow: hidden; display: flex; flex-direction: column; }
+    .face.back { transform: rotateY(180deg); }
+    .front { padding: 22px 28px 22px; }
+    .fmeta { display: flex; align-items: center; gap: 12px; position: relative; z-index: 1; }
+    .sctag { font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: #fff; background: var(--navy); border-radius: 6px; padding: 5px 12px 4px; line-height: 1; }
+    .tchip { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--pink); border: 3px solid var(--pink); border-radius: 6px; padding: 2px 10px 1px; }
+    .fq { font-size: 26px; font-weight: 700; line-height: 1.25; margin-top: 14px; position: relative; z-index: 1; }
+    .front.t .fq { font-size: 40px; font-weight: 800; line-height: 1.18; margin: auto 0; padding-bottom: 60px; }
+    .ghosth { position: absolute; right: 14px; bottom: 8px; width: 300px; pointer-events: none; }
+    .fvis { flex: 1; min-height: 0; margin-top: 14px; }
+    .pat { background: var(--navy); border-color: var(--navy); }
+    .pat svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .pcode { position: absolute; left: 30px; top: 22px; font-family: var(--cond); font-size: 70px; font-weight: 900; color: #fff; line-height: 1; }
+    .bhead { display: flex; align-items: center; gap: 12px; padding: 14px 26px; color: #fff; font-family: var(--cond); font-size: 40px; font-weight: 900; text-transform: uppercase; letter-spacing: .02em; line-height: 1; }
+    .bhead.ok { background: var(--pink); }
+    .bhead.no { background: var(--navy); }
+    .bhead svg { flex-shrink: 0; width: 36px; height: 36px; fill: none; stroke: #fff; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .bsc { margin-left: auto; white-space: nowrap; font-size: 22px; letter-spacing: .08em; opacity: .85; }
+    .bbody { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 14px 28px 20px; }
+    .alab { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--mid-grey); }
+    .ans { font-size: 30px; font-weight: 800; line-height: 1.15; margin-top: 2px; }
+    .bhead.ok + .bbody .ans { color: var(--pink); }
+    .exp { font-size: 20px; font-weight: 500; line-height: 1.36; margin: 8px 0 0; }
+    .deals { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+    .deals > span { font-family: var(--cond); font-size: 17px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--mid-grey); margin-right: 4px; }
+    .dchip { font-style: normal; font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--navy); border: 2px solid var(--navy); border-radius: 5px; padding: 2px 9px 1px; }
+    .bvis { flex: 1; min-height: 0; margin-top: 12px; }
+
+    /* options */
+    .optcol { height: 100%; }
+    .opts { display: flex; flex-direction: column; gap: 12px; justify-content: center; height: 100%; }
+    .opt { display: flex; align-items: center; gap: 16px; border: 3px solid var(--navy); border-radius: 8px; background: #fff; padding: 12px 18px; min-height: 96px;
+        font-family: inherit; font-size: 23px; font-weight: 600; color: var(--navy); text-align: left; line-height: 1.25; cursor: pointer;
+        transition: background-color .2s, border-color .2s, color .2s, opacity .25s, box-shadow .2s; position: relative; }
+    .opt.short { font-size: 28px; font-weight: 700; }
+    .l { flex-shrink: 0; width: 40px; height: 40px; border-radius: 50%; background: var(--navy); color: #fff; font-family: var(--cond); font-size: 24px; font-weight: 900;
+        display: flex; align-items: center; justify-content: center; transition: background-color .2s, color .2s; }
+    .l svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+    .l svg path { stroke-dasharray: 30; stroke-dashoffset: 30; animation: draw .35s .12s var(--ease) forwards; }
+    .opt:hover:not(:disabled), .pcard:hover:not(:disabled) { background: #f6f7fb; }
+    .opt:disabled, .pcard:disabled { cursor: default; }
+    .opt.right, .opt.right:hover { background: var(--pink); border-color: var(--pink); color: #fff; }
+    .opt.right .l { background: #fff; color: var(--pink); }
+    .wrong { border-style: dashed !important; opacity: .5; animation: shake .4s; }
+    .reveal { border-color: var(--pink) !important; box-shadow: 0 0 0 5px rgba(234,0,138,.18); }
+    .reveal .l { background: var(--pink); }
+    .dim { opacity: .3; }
+    .pgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .pcard { position: relative; border: 3px solid var(--navy); border-radius: 10px; background: #fff; padding: 5px; cursor: pointer; height: 214px;
+        font-family: inherit; color: var(--navy); transition: background-color .2s, border-color .2s, opacity .25s, box-shadow .2s; }
+    .pcard .photo { border-radius: 6px; }
+    .pcard .ph svg { width: 40%; }
+    .pcard .ph b { font-size: 22px; }
+    .pcard .l { position: absolute; left: 12px; top: 12px; width: 36px; height: 36px; font-size: 22px; z-index: 2; box-shadow: 0 0 0 3px #fff; }
+    .pcard.right, .pcard.right:hover { border-color: var(--pink); background: #fff; box-shadow: 0 0 0 6px rgba(234,0,138,.22); }
+    .pcard.right .l { background: var(--pink); color: #fff; }
+
+    /* buckles (shared with the other checking for understanding pages) */
+    .bcount { display: flex; align-items: center; gap: 8px; }
+    .counter-icon { width: 34px; height: 34px; display: block; }
+    .bcount .num { font-family: var(--cond); font-size: 34px; font-weight: 900; line-height: 1; }
+    .bcount .lbl { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); }
+    .award { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%) scale(.8); opacity: 0; pointer-events: none; z-index: 30;
+        background: #fff; border: 3px solid var(--pink); border-radius: 12px; padding: 24px 40px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+        box-shadow: 0 20px 50px rgba(27,31,69,.25); transition: opacity .3s, transform .35s var(--ease); }
+    .award.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    .award.hide { opacity: 0; transform: translate(-50%, -60%) scale(.95); }
+    .award-img { width: 140px; height: auto; }
+    .award-text { font-family: var(--cond); font-size: 40px; font-weight: 900; color: var(--pink); text-transform: uppercase; letter-spacing: .04em; }
+    .confetti-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 29; }
+    .bkchip { display: inline-flex; align-items: center; gap: 4px; font-family: var(--cond); font-size: 16px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--navy); }
+    .bkchip img { width: 20px; height: 20px; }
+    .rbk { display: flex; align-items: center; justify-content: center; gap: 10px; margin: -4px 0 10px; font-family: var(--cond); font-size: 22px; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+    .rbk img { width: 34px; height: 34px; }
+    .rbk b { color: var(--pink); font-size: 30px; }
+    .rbk span { color: var(--mid-grey); font-size: 18px; letter-spacing: .1em; }
+    .devcheck { position: absolute; left: 64px; top: 6px; z-index: 50; font-family: var(--cond); font-size: 15px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+        background: var(--navy); color: #fff; border: none; border-radius: 0 0 6px 6px; padding: 3px 10px; cursor: pointer; }
+    .devcheck.bad { background: var(--pink); }
+
+    /* piles */
+    .piles { display: flex; gap: 16px; }
+    .pile { white-space: nowrap; display: flex; align-items: center; gap: 8px; font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--mid-grey); }
+    .pile i { width: 19px; height: 25px; border-radius: 3px; border: 3px solid var(--pink); background: var(--pink); display: block; }
+    .pile.rv i { background: #fff; border: 3px dashed var(--navy); }
+    .pile b { font-size: 26px; color: var(--navy); min-width: 16px; display: inline-block; }
+    .divv { width: 3px; height: 26px; background: var(--light-grey); }
+
+    /* fx */
+    .pt { position: absolute; pointer-events: none; z-index: 60; }
+    .plus { white-space: nowrap; position: absolute; z-index: 61; font-family: var(--cond); font-size: 40px; font-weight: 900; color: var(--pink); pointer-events: none; line-height: 1; }
+    .shock { position: absolute; z-index: 59; border: 4px solid var(--pink); border-radius: 50%; pointer-events: none; }
+
+    /* results */
+    .res { display: grid; grid-template-columns: 300px 1fr; gap: 44px; height: 100%; }
+    .rleft { display: flex; flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; }
+    .ringw { position: relative; width: 180px; height: 180px; align-self: center; }
+    .ringw svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .rnum { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: var(--cond); font-weight: 900; white-space: nowrap; }
+    .rnum b { font-size: 64px; color: var(--pink); line-height: 1; }
+    .rnum span { font-size: 26px; color: var(--mid-grey); margin-left: 8px; align-self: flex-end; margin-bottom: 62px; }
+    .rlab { text-align: center; font-family: var(--cond); font-size: 20px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; color: var(--mid-grey); margin: 0 0 12px; }
+    .rleft .next, .rleft .btn2 { font-size: 20px; padding: 10px 12px; white-space: nowrap; letter-spacing: .04em; }
+    .rright { display: flex; flex-direction: column; min-height: 0; }
+    .rhead { font-family: var(--cond); font-size: 18px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; color: var(--mid-grey); border-bottom: 4px solid var(--navy); padding-bottom: 6px; display: flex; justify-content: space-between; }
+    .rhead i { font-style: normal; display: flex; gap: 14px; align-items: center; }
+    .rhead i .chip { letter-spacing: 0; text-transform: none; font-family: 'Barlow', 'Helvetica Neue', Helvetica, Arial, sans-serif; }
+    .rlist { --rs: 1; overflow-y: auto; flex: 1; padding-right: 8px; display: grid; grid-template-columns: 1fr 1fr; column-gap: 28px; align-content: start; }
+    .rblock { padding: calc(var(--rs) * 10px) 0; border-bottom: 2px solid var(--light-grey); min-width: 0; }
+    .rbh { display: flex; align-items: center; gap: 10px; }
+    .rsc { font-family: var(--cond); font-size: calc(var(--rs) * 22px); font-weight: 900; letter-spacing: .04em; text-transform: uppercase; border: 3px solid var(--navy); border-radius: 6px; padding: 1px 9px 0; line-height: 1.2; }
+    .rbh b { margin-left: auto; font-family: var(--cond); font-size: calc(var(--rs) * 24px); font-weight: 900; }
+    .chips { display: flex; flex-wrap: wrap; gap: 5px; margin-top: calc(var(--rs) * 8px); }
+    .chip { font-size: calc(var(--rs) * 15px); font-weight: 700; padding: 2px 9px 2px 6px; border-radius: 5px; display: inline-flex; gap: 5px; align-items: center; line-height: 1.2; }
+    .chip svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0; }
+    .chip.y { background: var(--pink); color: #fff; border: 2px solid var(--pink); }
+    .chip.n { border: 2px dashed var(--navy); color: var(--navy); background: #fff; }
+    .tag { display: inline-block; font-family: var(--cond); font-size: calc(var(--rs) * 16px); font-weight: 800; letter-spacing: .08em; text-transform: uppercase; padding: 2px 8px 1px; border-radius: 5px; }
+    .tag.sec { background: var(--pink); color: #fff; }
+    .tag.near { border: 2px solid var(--pink); color: var(--pink); }
+    .tag.rev { background: var(--navy); color: #fff; }
+    .rlist::-webkit-scrollbar { width: 8px; }
+    .rlist::-webkit-scrollbar-thumb { background: var(--navy); border-radius: 4px; }
+    .rlist::-webkit-scrollbar-track { background: var(--blank); border-radius: 4px; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+    <div class="top">
+        <h1 class="sheet-title">Queenslander<span>.</span></h1>
+        <div class="topr"><div class="counter" id="counter"></div>
+            <div class="bcount" title="Buckles earned">
+                <img src="buckle.svg" alt="" class="counter-icon" onerror="this.style.visibility='hidden'">
+                <div class="num" id="buckleCount">0</div>
+                <div class="lbl">Buckles</div>
+            </div>
+            <button class="snd" id="snd" aria-label="Turn sound on"></button></div>
+    </div>
+    <div class="content" id="content"></div>
+    <div class="caption"><div class="txt" id="cap"></div><div class="btns" id="btns"></div></div>
+    <div class="progress" id="progress"></div>
+</div>
+
+<div class="award" id="award" role="status" aria-live="polite">
+    <img src="penguin-with-buckle.svg" alt="" class="award-img" onerror="this.style.display='none'">
+    <div class="award-text" id="awardText">+1 Buckle!</div>
+</div>
+
+<script>
+/* =====================================================================================
+   QUEENSLANDER FLASHCARDS: MAINTENANCE GUIDE
+
+   1. PHOTOS
+      - Paste each image URL into IMG below, next to its feature number.
+      - To change which part of a photo shows when it is cropped, use an array:
+        4: ['https://...', 'center 30%']   (any CSS object-position value)
+      - A card with no URL, or a URL that fails to load, shows a numbered placeholder.
+
+   2. BUCKLES
+      - Stored in localStorage under 'buckles-shared' with the other pages. Each entry is
+        'PAGE_ID:card-id': 1. One buckle per card, the first time it is answered correctly.
+      - PAGE_ID and card IDs are permanent once published. To delete a card, remove it from
+        CARDS and add its ID to RETIRED_IDS. To add a card, also add its ID to RELEASED_IDS.
+
+   3. CARD TYPES (opts[0] is correct; options are shuffled)
+      Name it:          C(id, feature, 'name', question, [4 names])
+      Why is it there:  C(id, feature, 'why', question, [4 reasons])
+      Pick the photo:   C(id, feature, 'pick', question, [4 feature numbers])
+
+   4. HOUSE STYLE
+      - Swiss design, navy #1b1f45 and pink #ea008a, Barlow / Helvetica, 1280 x 720 stage.
+      - Australian English in all student-facing text. No em dashes.
+      - Animations always play at full speed. Do not add prefers-reduced-motion rules or any
+        code that shortens or disables animation (classroom laptops have reduced motion on).
+   ===================================================================================== */
+
+/* ============================== PHOTOS ============================== */
+const IMG = {
+    1: 'https://www.levelmaster.com.au/wp-content/uploads/elementor/thumbs/IMG20170715125713web-scaled-r3ix4tpsmwjubwk4z5odme8siq2n8brofmbxxg8nww.jpg',   /* Stumps */
+    2: 'https://vuetrade.com/wp-content/uploads/2022/08/VUETRADE_StainlessSteel-Ant-Cap_01.jpg',   /* Ant caps */
+    3: 'https://www.superiorscreens.com.au/cdn/shop/files/Gallery_Colorbond_Diamond_Lattice_Balcony_Screening_3.jpg?v=1683511175&width=1800',   /* Lattice screening */
+    4: 'https://assets.architectureanddesign.com.au/colorbond_01.jpg',   /* Corrugated iron roof */
+    5: 'https://scroofingtx.com/wp-content/uploads/2025/10/image6-1024x576.png',   /* Hip roof */
+    6: 'https://i.pinimg.com/236x/37/1e/63/371e63c958130c1a3e8dee2cfd35ed0b.jpg',   /* Front gable */
+    7: 'https://nexahomes.com.au/wp-content/uploads/2025/03/output-33.png',   /* Wide eaves */
+    8: 'https://mikeswhirlybirds.com.au/whirlygallery/20231019_112605.jpg',   /* Whirlybird */
+    10: 'https://irp.cdn-website.com/65ead351/dms3rep/multi/opt/17-5f712515-1920w.jpg',  /* Verandah */
+    11: 'https://cdn11.bigcommerce.com/s-z0o18ha3pw/images/stencil/1280x1280/products/212/566/handrail_-_balustrade_2___11186.1654508072.jpg?c=1',  /* Balustrade */
+    13: 'https://www.awoodshed.com.au/images/cladding.jpg',  /* Chamferboard cladding */
+    14: 'https://www.sunliteblinds.com.au/wp-content/uploads/Aluminium-Louvres-QBlinds-Quality-Shade-Solutions-600x400-1.webp',  /* Louvres */
+    15: 'https://images.squarespace-cdn.com/content/v1/555037dfe4b069b360bbbf87/1433464393125-OAWU41WFFPKCQ0KC3QJE/Windowhoods06.jpg?format=1000w',  /* Awning */
+    16: 'https://doorcity.com.au/shared/content/uploads/frenchdoors-2.jpg',  /* French doors */
+    17: 'https://www.jbmtimber.com.au/wp-content/uploads/2024/09/image_2.jpg',  /* VJ boards */
+    18: 'https://www.heritageproducts.com.au/images/products_main/products-internal-pic-2.jpg',  /* Fretwork panel */
+    19: 'https://www.yourhome.gov.au/sites/default/files/2020-07/cairns_queensland_4.jpg'   /* High ceilings */
+};
+
+const $ = s => document.querySelector(s);
+const stage = $('#stage'), content = $('#content'), cap = $('#cap'), btns = $('#btns'), counter = $('#counter'), progress = $('#progress'), sndBtn = $('#snd');
+const NV = '#1b1f45', PK = '#ea008a', LT = '#f0f3f6';
+let scaleK = 1;
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html !== undefined) e.innerHTML = html; return e; }
+function say(html) { cap.innerHTML = `<span class="in">${html}</span>`; }
+function addBtn(t, cls, fn) { const b = el('button', cls, t); b.onclick = fn; btns.appendChild(b); return b; }
+function A(e, kf, o = {}) { const a = e.animate(kf, { duration: 500, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'both', ...o }); return a.finished.catch(() => {}); }
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const local = r => { const s = stage.getBoundingClientRect(); return { x: (r.left - s.left) / scaleK, y: (r.top - s.top) / scaleK, w: r.width / scaleK, h: r.height / scaleK }; };
+const TICK = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
+const CROSS = '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>';
+
+/* ---------- sound ---------- */
+let sound = false, actx = null;
+const SPK = on => `<svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/>${on ? '<path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/>' : '<path d="M17 9.5l5 5M22 9.5l-5 5"/>'}</svg>`;
+function setSound(on) { sound = on; sndBtn.innerHTML = SPK(on); sndBtn.classList.toggle('on', on); sndBtn.setAttribute('aria-label', on ? 'Turn sound off' : 'Turn sound on'); }
+sndBtn.onclick = () => { setSound(!sound); if (sound) tone([[880, .1]]); };
+function tone(seq) {
+    if (!sound) return;
+    try {
+        actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+        let t = actx.currentTime + .01;
+        seq.forEach(([f, d, type = 'sine', v = .14]) => {
+            const o = actx.createOscillator(), g = actx.createGain();
+            o.type = type; o.frequency.value = f;
+            g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v, t + .012); g.gain.exponentialRampToValueAtTime(.0008, t + d);
+            o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + d + .03); t += d * .62;
+        });
+    } catch (e) {}
+}
+setSound(false);
+
+/* ---------- Queenslander line drawing ---------- */
+function house(c, sw = 4) {
+    let s = `<g fill="none" stroke="${c}" stroke-width="${sw}" stroke-linejoin="round" stroke-linecap="round">`;
+    s += '<path d="M78 110 L160 42 L242 110 Z"/>';
+    s += '<path d="M28 150 Q28 118 60 114 H260 Q292 118 292 150 Z"/>';
+    s += '<rect x="74" y="150" width="172" height="46"/>';
+    s += '<rect x="146" y="154" width="28" height="42"/><rect x="92" y="158" width="26" height="30"/><rect x="202" y="158" width="26" height="30"/>';
+    [34, 108, 212, 286].forEach(x => s += `<path d="M${x} 150 V196"/>`);
+    s += '<path d="M34 176 H138 M182 176 H286"/>';
+    for (let x = 46; x <= 130; x += 12) s += `<path d="M${x} 176 V196"/>`;
+    for (let x = 194; x <= 278; x += 12) s += `<path d="M${x} 176 V196"/>`;
+    s += '<path d="M22 196 H298"/>';
+    [40, 96, 224, 280].forEach(x => s += `<path d="M${x} 196 V240"/>`);
+    s += '<path d="M140 196 L128 240 M180 196 L192 240 M137 207 H183 M134 218 H186 M131 229 H189"/>';
+    s += '<path d="M8 240 H312"/></g>';
+    return s;
+}
+const HOUSE_SVG = (c, sw) => `<svg viewBox="0 0 320 250">${house(c, sw)}</svg>`;
+const PATTERN = (() => { let s = ''; for (let r = 60; r < 900; r += 46) s += `<circle cx="600" cy="490" r="${r}" fill="none" stroke="${PK}" stroke-width="2" opacity="${(.55 - r / 2000).toFixed(2)}"/>`; return `<svg viewBox="0 0 584 470" preserveAspectRatio="xMidYMid slice">${s}<g transform="translate(250 200) scale(1)">${house('#fff', 4)}</g></svg>`; })();
+
+/* ---------- photos ---------- */
+const imgSrc = n => { const v = IMG[n]; return (Array.isArray(v) ? v[0] : v) || ''; };
+const imgPos = n => { const v = IMG[n]; return Array.isArray(v) && v[1] ? v[1] : 'center'; };
+function photo(n) {
+    const src = imgSrc(n);
+    const ph = msg => `<div class="ph">${HOUSE_SVG('#c3c6d0', 5)}<b>Photo ${n}</b><span>${msg}</span></div>`;
+    if (!src) return `<div class="photo">${ph('Image URL needed')}</div>`;
+    const ok = "this.parentNode.classList.remove('loading');this.parentNode.classList.add('done')";
+    const bad = "this.parentNode.classList.remove('loading');this.remove()";
+    return `<div class="photo loading">${ph('Image did not load')}<div class="ld"><i></i><span>Loading photo</span></div><img src="${src}" alt="" referrerpolicy="no-referrer" decoding="async" style="object-position:${imgPos(n)}" onload="${ok}" onerror="${bad}"></div>`;
+}
+/* start downloading every photo straight away so later cards appear without waiting */
+const PRELOAD = Object.keys(IMG).filter(n => imgSrc(n)).map(n => { const i = new Image(); i.referrerPolicy = 'no-referrer'; i.src = imgSrc(n); return i; });
+
+/* =========================================================
+   FEATURES
+   ========================================================= */
+const GROUPS = ['Raised', 'Roof', 'Verandah', 'Walls and windows', 'Inside'];
+const FEAT = {
+    1: { name: 'Stumps', grp: 'Raised', deals: ['Heat', 'Flooding'], why: 'They lift the house 1 to 3 metres off the ground. Air flows underneath to cool the floor, and the rooms sit above floodwater.' },
+    2: { name: 'Ant caps', grp: 'Raised', deals: ['Termites'], why: 'Metal caps on top of each stump. Termites cannot chew through them, so they must build mud tunnels around the edge, where people can spot them early.' },
+    3: { name: 'Lattice screening', grp: 'Raised', deals: ['Heat'], why: 'Criss-crossed strips that close in the space under the house or the end of a verandah. The gaps let breezes through while giving privacy and shade.' },
+    4: { name: 'Corrugated iron roof', grp: 'Roof', deals: ['Heavy rain'], why: 'The ridges channel water straight off the roof, so heavy summer storms drain away quickly. The sheets are also light, which suits a house on stumps.' },
+    5: { name: 'Hip roof', grp: 'Roof', deals: ['Heat', 'Heavy rain'], why: 'A steep roof that slopes down on all four sides. Hot air rises into the tall roof space instead of sitting in the rooms, and rain runs off fast.' },
+    6: { name: 'Front gable', grp: 'Roof', deals: ['Heat'], why: 'The triangle-shaped end of a roof, often facing the street. Many have timber infill with gaps that let hot air escape from the roof space.' },
+    7: { name: 'Wide eaves', grp: 'Roof', deals: ['Sun', 'Heavy rain'], why: 'The roof edge hangs 600 to 900 mm past the walls. This shades the walls and windows and keeps rain off them.' },
+    8: { name: 'Whirlybird', grp: 'Roof', deals: ['Heat'], why: 'A wind-driven vent on the roof. As it spins, it draws the hottest air out of the roof space, so the rooms below stay cooler.' },
+    10: { name: 'Verandah', grp: 'Verandah', deals: ['Sun', 'Heat'], why: 'A covered deck along the front or sides of the house. It shades the outside walls from direct sun and gives a cool outdoor living space.' },
+    11: { name: 'Balustrade', grp: 'Verandah', deals: ['Heat'], why: 'The railing around a raised verandah, made from timber dowels or cast iron lace. It keeps people safe while letting breezes pass through.' },
+    13: { name: 'Chamferboard cladding', grp: 'Walls and windows', deals: ['Humidity', 'Heat'], why: 'Overlapping timber boards on the outside walls. Timber swells and shrinks with the humidity without cracking, and light walls cool down quickly at night.' },
+    14: { name: 'Louvres', grp: 'Walls and windows', deals: ['Heat', 'Heavy rain'], why: 'Angled slats that can stay open during a storm. Air flows through, but the slope keeps the rain out.' },
+    15: { name: 'Awning', grp: 'Walls and windows', deals: ['Sun', 'Heavy rain'], why: 'A small roof over a window. It shades the glass and lets the window stay open when it rains.' },
+    16: { name: 'French doors', grp: 'Walls and windows', deals: ['Heat', 'Humidity'], why: 'Tall glass doors that open wide onto the verandah. Opening doors on opposite sides lets a breeze run right through the house.' },
+    17: { name: 'VJ boards', grp: 'Inside', deals: ['Heat'], why: 'Vertical timber boards with a V-shaped groove at each joint, used for inside walls. The walls are only one board thick, so they hold very little heat.' },
+    18: { name: 'Fretwork panel', grp: 'Inside', deals: ['Heat', 'Humidity'], why: 'A decorative cut-out panel above a door. Air can move between rooms even when the doors are closed.' },
+    19: { name: 'High ceilings', grp: 'Inside', deals: ['Heat'], why: 'Ceilings are often 3 metres or higher. Hot air rises above head height, so the air people move through stays cooler.' }
+};
+
+/* Card factory. The first argument is the card's permanent buckle ID. opts[0] is the correct answer. */
+const C = (id, f, type, q, opts) => ({ id, f, type, q, opts, ans: 0, pic: type === 'pick', grp: FEAT[f] && FEAT[f].grp, label: FEAT[f] && FEAT[f].name });
+const CARDS = [
+    /* Raised */
+    C('f1-stumps', 1, 'name', 'What is this feature called?', ['Stumps', 'Balustrade', 'Louvres', 'VJ boards']),
+    C('f2-ant-caps', 2, 'why', 'These ant caps sit on top of the stumps. How do they protect the house?', ['They force termites into the open, where their mud tunnels can be spotted', 'They stop water soaking up into the stumps', 'They spread the weight of the house over more ground', 'They stop the house swaying in strong winds']),
+    C('f3-lattice-screening', 3, 'pick', 'Which photo shows lattice screening?', [3, 13, 17, 11]),
+    /* Roof */
+    C('f4-corrugated-iron-roof', 4, 'name', 'What is this roofing material called?', ['Corrugated iron', 'Terracotta tiles', 'Concrete tiles', 'Slate']),
+    C('f5-hip-roof', 5, 'why', 'This house has a steep hip roof. How does the steep shape help in a Queensland summer?', ['Hot air rises into the tall roof space, away from the rooms', 'It traps warm air to heat the house at night', 'It catches more sunlight to warm the rooms', 'It makes the house lighter so it can sit on stumps']),
+    C('f6-front-gable', 6, 'pick', 'Which photo shows a front gable?', [6, 2, 14, 18]),
+    C('f7-wide-eaves', 7, 'name', 'What is this feature called?', ['Wide eaves', 'Front gable', 'Whirlybird', 'Balustrade']),
+    C('f8-whirlybird', 8, 'why', 'This whirlybird spins in the wind. What is it doing for the house?', ['Pulling hot air out of the roof space', 'Pushing cool air down into the rooms', 'Making electricity for the house', 'Stopping rain getting into the roof']),
+    /* Verandah */
+    C('f10-verandah', 10, 'name', 'What is this feature called?', ['Verandah', 'Front gable', 'Lattice screening', 'Fretwork panel']),
+    C('f11-balustrade', 11, 'why', 'This verandah has an open balustrade instead of a solid wall. Why?', ['It keeps people safe but still lets breezes through', 'It blocks strong winds during cyclones', 'It keeps the verandah warm in winter', 'It stops rain blowing onto the verandah']),
+    /* Walls and windows */
+    C('f13-chamferboard-cladding', 13, 'name', 'What is this wall cladding called?', ['Chamferboard cladding', 'VJ boards', 'Lattice screening', 'Fretwork panel']),
+    C('f14-louvres', 14, 'name', 'What is this feature called?', ['Louvres', 'Fretwork panel', 'Lattice screening', 'Balustrade']),
+    C('f15-awning', 15, 'pick', 'Which photo shows an awning?', [15, 18, 2, 17]),
+    C('f16-french-doors', 16, 'pick', 'Which photo shows French doors?', [16, 14, 18, 17]),
+    /* Inside */
+    C('f17-vj-boards', 17, 'name', 'What are these inside wall boards called?', ['VJ boards', 'Chamferboard cladding', 'Louvres', 'Lattice screening']),
+    C('f18-fretwork-panel', 18, 'why', 'This fretwork panel sits above an inside door. What is its job?', ['Air can flow between rooms even when the door is closed', 'It lets light into the roof space', 'It holds up the ceiling above the door', 'It stops termites moving between rooms']),
+    C('f19-high-ceilings', 19, 'name', 'What is this feature called?', ['High ceilings', 'Hip roof', 'Whirlybird', 'Wide eaves'])
+];
+
+/* ========================== Buckles (localStorage) ======================= */
+const PAGE_ID = 'queenslander-flashcards';   /* NEVER CHANGE: it namespaces every buckle this page has awarded */
+CARDS.forEach(c => { c.buckles = 1; });
+const RELEASED_IDS = [
+    'f1-stumps', 'f2-ant-caps', 'f3-lattice-screening',
+    'f4-corrugated-iron-roof', 'f5-hip-roof', 'f6-front-gable', 'f7-wide-eaves', 'f8-whirlybird',
+    'f10-verandah', 'f11-balustrade',
+    'f13-chamferboard-cladding', 'f14-louvres', 'f15-awning', 'f16-french-doors',
+    'f17-vj-boards', 'f18-fretwork-panel', 'f19-high-ceilings'
+];
+const RETIRED_IDS = [];
+const Buckles = {
+    key: 'buckles-shared',
+    ns(id) { return PAGE_ID + ':' + id; },
+    load() { try { const d = JSON.parse(localStorage.getItem(this.key)); return d && typeof d === 'object' && !Array.isArray(d) ? d : {}; } catch (e) { return {}; } },
+    save(d) { try { localStorage.setItem(this.key, JSON.stringify(d)); } catch (e) {} },
+    isDone(id) { return !!this.load()[this.ns(id)]; },
+    award(id, n) { const d = this.load(); const k = this.ns(id); if (!d[k]) { d[k] = n; this.save(d); } },
+    total() { return Object.values(this.load()).reduce((a, b) => a + (Number(b) || 0), 0); }
+};
+const BK = '<img src="buckle.svg" alt="" onerror="this.style.display=\'none\'">';
+const earnedIn = list => list.filter(c => Buckles.isDone(c.id)).length;
+function refreshCount() { $('#buckleCount').textContent = Buckles.total(); }
+function celebrate(n) {
+    const a = $('#award');
+    $('#awardText').textContent = '+' + n + ' Buckle' + (n > 1 ? 's' : '') + '!';
+    a.classList.remove('hide'); a.classList.add('show');
+    burstConfetti();
+    setTimeout(() => { a.classList.remove('show'); a.classList.add('hide'); setTimeout(() => a.classList.remove('hide'), 360); }, 1100);
+}
+function burstConfetti() {
+    const canvas = document.createElement('canvas');
+    canvas.className = 'confetti-canvas';
+    document.body.appendChild(canvas);
+    const ctx = canvas.getContext('2d'), dpr = window.devicePixelRatio || 1;
+    canvas.width = innerWidth * dpr; canvas.height = innerHeight * dpr; ctx.scale(dpr, dpr);
+    const colors = ['#ea008a', '#1b1f45', '#f7a8d4', '#c3c6d0'], cx = innerWidth / 2, cy = innerHeight / 2, parts = [];
+    for (let i = 0; i < 150; i++) {
+        const angle = Math.random() * Math.PI * 2, speed = 4 + Math.random() * 10;
+        parts.push({ x: cx, y: cy, vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - 4, size: 5 + Math.random() * 7,
+            color: colors[Math.floor(Math.random() * colors.length)], rot: Math.random() * Math.PI, vrot: (Math.random() - .5) * .3, life: 0 });
+    }
+    const gravity = 0.22, drag = 0.992; let frame = 0;
+    (function tick() {
+        frame++;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        parts.forEach(p => {
+            p.vx *= drag; p.vy = p.vy * drag + gravity; p.x += p.vx; p.y += p.vy; p.rot += p.vrot; p.life++;
+            ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.rot); ctx.globalAlpha = Math.max(0, 1 - p.life / 95);
+            ctx.fillStyle = p.color; ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6); ctx.restore();
+        });
+        if (frame < 95) requestAnimationFrame(tick); else canvas.remove();
+    })();
+}
+
+/* =========================================================
+   PLAY
+   ========================================================= */
+let screen = 'play', S = null;
+function clearAll() { content.innerHTML = ''; btns.innerHTML = ''; document.querySelectorAll('.pt,.plus,.shock').forEach(e => e.remove()); }
+
+function start(cards, label) {
+    screen = 'play'; clearAll();
+    S = { label, all: cards.slice(), cards: shuffle(cards), i: 0, res: [], newBk: 0, streak: 0, got: 0, rev: 0, tok: Math.random(), locked: true, busy: false };
+    counter.innerHTML = `<div class="piles"><div class="pile" id="pGot"><i></i><b>0</b>Got it</div><div class="pile rv" id="pRev"><i></i><b>0</b>Revise</div></div><div class="divv"></div><span id="cnum"></span>`;
+    const play = el('div', 'play');
+    const cw = el('div', 'cwrap');
+    const opts = el('div', 'optcol');
+    play.append(cw, opts); content.appendChild(play);
+    S.cw = cw; S.optcol = opts;
+    for (let k = 3; k >= 1; k--) { const s = el('div', 'stk'); s.style.transform = `translate(${k * 7}px, ${k * 7}px)`; s.dataset.k = k; cw.appendChild(s); }
+    deal();
+}
+function stackUpdate() {
+    const left = S.cards.length - S.i - 1;
+    S.cw.querySelectorAll('.stk').forEach(s => { const k = +s.dataset.k; s.style.opacity = k <= left ? 1 : 0; });
+}
+const TYPE = { name: 'Name it', why: 'Why is it there?', pick: 'Pick the photo' };
+function frontHTML(c) {
+    const body = c.pic ? `<div class="ghosth">${HOUSE_SVG(LT, 6)}</div>` : `<div class="fvis">${photo(c.f)}</div>`;
+    return `<div class="fmeta"><span class="sctag">${c.grp}</span><span class="tchip">${TYPE[c.type]}</span>${Buckles.isDone(c.id) ? `<span class="bkchip">${BK}Earned</span>` : ''}</div><div class="fq">${c.q}</div>${body}`;
+}
+function backHTML(c, ok) {
+    const f = FEAT[c.f], lab = c.type === 'why' ? 'Feature' : ok ? 'Answer' : 'The answer is';
+    return `<div class="bhead ${ok ? 'ok' : 'no'}">${ok ? TICK : CROSS}<span>${ok ? 'Correct' : 'Not quite'}</span><span class="bsc">${f.grp}</span></div>`
+        + `<div class="bbody"><div class="alab">${lab}</div><div class="ans">${f.name}</div><p class="exp">${f.why}</p>`
+        + `<div class="deals"><span>Deals with</span>${f.deals.map(d => `<i class="dchip">${d}</i>`).join('')}</div><div class="bvis">${photo(c.f)}</div></div>`;
+}
+function deal() {
+    const c = S.cur = S.cards[S.i]; S.locked = true;
+    document.getElementById('cnum').innerHTML = `Card <b>${S.i + 1}</b> / ${S.cards.length}`;
+    progress.style.width = (S.i / S.cards.length * 100) + '%';
+    stackUpdate();
+    const card = el('div', 'card');
+    card.innerHTML = `<div class="face front${c.pic ? ' t' : ''}">${frontHTML(c)}</div><div class="face back pat">${PATTERN}<div class="pcode">QLD</div></div>`;
+    S.cw.appendChild(card); S.card = card;
+    A(card, [
+        { transform: 'translate(21px, 21px) rotateY(180deg) scale(1)' },
+        { transform: 'translate(-8px, -22px) rotateY(90deg) scale(1.04)', offset: .45 },
+        { transform: 'translate(0px, 0px) rotateY(0deg) scale(1)' }
+    ], { duration: 720 });
+    tone([[520, .07, 'triangle', .05]]);
+    S.optcol.innerHTML = '';
+    btns.innerHTML = '';
+    addBtn('Start again', 'btn2', () => start(CARDS, 'All cards'));
+    S.order = shuffle([0, 1, 2, 3]);
+    const box = el('div', 'opts');
+    let grid = box;
+    if (c.pic) { grid = el('div', 'pgrid'); box.appendChild(grid); }
+    const short = !c.pic && c.opts.every(o => o.length < 22);
+    S.els = S.order.map((oi, j) => {
+        const b = el('button', c.pic ? 'pcard' : 'opt' + (short ? ' short' : ''), c.pic ? `<span class="l">${'ABCD'[j]}</span>${photo(c.opts[oi])}` : `<span class="l">${'ABCD'[j]}</span><span>${c.opts[oi]}</span>`);
+        b.onclick = () => choose(j);
+        b.style.opacity = 0;
+        grid.appendChild(b);
+        A(b, [{ opacity: 0, transform: 'translateX(30px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 380 + j * 70, fill: 'forwards' }).then(() => { b.style.opacity = ''; });
+        return b;
+    });
+    S.optcol.appendChild(box);
+    say('Choose the best answer. You can also press <b>1</b> to <b>4</b> on the keyboard.' + (Buckles.isDone(c.id) ? ' You’ve already earned this buckle.' : ''));
+    setTimeout(() => { if (S && S.cur === c) S.locked = false; }, 450);
+}
+const PRAISE = ['Nailed it.', 'Spot on.', 'Great eye.', 'That’s it.', 'Exactly right.', 'Too easy.', 'Brilliant.'];
+function choose(j) {
+    if (!S || S.locked) return;
+    S.locked = true;
+    const c = S.cur, ok = S.order[j] === c.ans, b = S.els[j];
+    S.els.forEach((e, k) => {
+        e.disabled = true; e.style.opacity = '';
+        if (k === j) { e.classList.add(ok ? 'right' : 'wrong'); if (ok) e.querySelector('.l').innerHTML = TICK; }
+        else if (S.order[k] === c.ans) e.classList.add('reveal');
+        else e.classList.add('dim');
+    });
+    resolve(ok, b);
+}
+function resolve(ok, b) {
+    const c = S.cur;
+    S.res.push({ c, ok });
+    const back = S.card.querySelector('.back');
+    back.className = 'face back';
+    back.innerHTML = backHTML(c, ok);
+    A(S.card, [
+        { transform: 'translate(0px, 0px) rotateY(0deg) scale(1)' },
+        { transform: 'translate(0px, -14px) rotateY(-90deg) scale(1.04)', offset: .5 },
+        { transform: 'translate(0px, 0px) rotateY(-180deg) scale(1)' }
+    ], { duration: 640 });
+    if (ok) {
+        S.streak++;
+        const r = local(b.getBoundingClientRect());
+        const fresh = !Buckles.isDone(c.id);
+        if (fresh) { Buckles.award(c.id, c.buckles); refreshCount(); celebrate(c.buckles); S.newBk++; tone([[784, .1], [988, .1], [1319, .26]]); }
+        else { burst(r.x + r.w / 2, r.y + r.h / 2, S.streak >= 3 ? 34 : 24); tone(S.streak >= 3 ? [[784, .1], [988, .1], [1319, .26]] : [[784, .11], [1175, .24]]); }
+        if (!fresh || S.streak >= 3) plusOne(r.x + r.w / 2, r.y - 10, S.streak >= 3 ? `${S.streak} in a row` : '+1');
+        A(b, [{ transform: 'scale(1)' }, { transform: 'scale(1.05)' }, { transform: 'scale(1)' }], { duration: 360, fill: 'none' });
+        say(`<b>${PRAISE[Math.floor(Math.random() * PRAISE.length)]}</b> ${fresh ? 'You earned a buckle.' : S.streak >= 3 ? `That’s ${S.streak} in a row.` : 'You’ve already earned this buckle.'}`);
+    } else {
+        S.streak = 0;
+        tone([[196, .22, 'triangle', .1]]);
+        say('<b class="no">Not quite.</b> Read the answer card so it sticks next time.');
+    }
+    btns.innerHTML = '';
+    addBtn('Start again', 'btn2', () => start(CARDS, 'All cards'));
+    const nb = addBtn(S.i === S.cards.length - 1 ? 'See results' : 'Next card', 'next', next);
+    nb.classList.add('pop-in');
+    setTimeout(() => nb.focus({ preventScroll: true }), 50);
+}
+async function next() {
+    if (!S || S.busy || !S.locked) return;
+    S.busy = true;
+    const tok = S.tok, last = S.res[S.res.length - 1], pile = document.getElementById(last.ok ? 'pGot' : 'pRev');
+    const pr = local(pile.querySelector('i').getBoundingClientRect()), cr = local(S.card.getBoundingClientRect());
+    const dx = pr.x + pr.w / 2 - (cr.x + cr.w / 2), dy = pr.y + pr.h / 2 - (cr.y + cr.h / 2);
+    btns.querySelectorAll('button').forEach(b => b.disabled = true);
+    S.els.forEach((e, k) => A(e, [{ opacity: getComputedStyle(e).opacity, transform: 'none' }, { opacity: 0, transform: 'translateX(-20px)' }], { duration: 260, delay: k * 30 }));
+    const card = S.card;
+    await A(card, [
+        { transform: 'translate(0px, 0px) rotateY(-180deg) scale(1) rotate(0deg)', opacity: 1 },
+        { transform: `translate(${dx}px, ${dy}px) rotateY(-180deg) scale(.05) rotate(${last.ok ? -14 : 14}deg)`, opacity: .7 }
+    ], { duration: 560, easing: 'cubic-bezier(.55,0,.8,.45)' });
+    if (!S || S.tok !== tok) return;
+    card.remove();
+    if (last.ok) S.got++; else S.rev++;
+    pile.querySelector('b').textContent = last.ok ? S.got : S.rev;
+    A(pile, [{ transform: 'scale(1)' }, { transform: 'scale(1.3)' }, { transform: 'scale(1)' }], { duration: 380, fill: 'none' });
+    if (last.ok) burst(pr.x + pr.w / 2, pr.y + pr.h / 2, 10, 70);
+    S.i++;
+    S.busy = false;
+    if (S.i >= S.cards.length) results(); else deal();
+}
+
+/* ---------- feedback effects ---------- */
+function burst(x, y, n = 24, spread = 130) {
+    const sh = el('div', 'shock'); sh.style.cssText = `left:${x - 20}px;top:${y - 20}px;width:40px;height:40px`; stage.appendChild(sh);
+    A(sh, [{ transform: 'scale(.3)', opacity: 1 }, { transform: `scale(${spread / 22})`, opacity: 0 }], { duration: 600, easing: 'cubic-bezier(.1,.7,.3,1)' }).then(() => sh.remove());
+    for (let i = 0; i < n; i++) {
+        const p = el('i', 'pt'), sz = 7 + Math.random() * 9, a = Math.random() * Math.PI * 2, d = spread * (.45 + Math.random() * .75), col = [PK, PK, NV, '#ff7cc4'][i % 4];
+        const star = i % 5 === 0, round = i % 3 === 0;
+        p.style.cssText = `left:${x - sz / 2}px;top:${y - sz / 2}px;width:${star ? sz * 1.7 : sz}px;height:${star ? sz * 1.7 : sz}px;background:${col};border-radius:${round && !star ? '50%' : '2px'};${star ? 'clip-path:polygon(50% 0,61% 39%,100% 50%,61% 61%,50% 100%,39% 61%,0 50%,39% 39%)' : ''}`;
+        stage.appendChild(p);
+        A(p, [{ transform: 'translate(0,0) rotate(0deg) scale(1)', opacity: 1 }, { transform: `translate(${Math.cos(a) * d}px, ${Math.sin(a) * d + 50}px) rotate(${(Math.random() - .5) * 600}deg) scale(.3)`, opacity: 0 }],
+            { duration: 700 + Math.random() * 450, easing: 'cubic-bezier(.12,.7,.3,1)' }).then(() => p.remove());
+    }
+}
+function plusOne(x, y, t) {
+    const p = el('div', 'plus', t); stage.appendChild(p); p.style.left = (x - p.offsetWidth / 2) + 'px'; p.style.top = y + 'px';
+    A(p, [{ transform: 'translateY(10px) scale(.6)', opacity: 0 }, { transform: 'translateY(-26px) scale(1.1)', opacity: 1, offset: .3 }, { transform: 'translateY(-70px) scale(1)', opacity: 0 }], { duration: 1100, easing: 'cubic-bezier(.2,.8,.2,1)' }).then(() => p.remove());
+}
+
+/* ---------- results ---------- */
+function results() {
+    screen = 'results'; clearAll();
+    const res = S.res, N = res.length, n = res.filter(r => r.ok).length;
+    counter.innerHTML = `<b>${S.label}</b>&nbsp;complete`;
+    progress.style.width = '100%';
+    const wrap = el('div', 'res');
+    const left = el('div', 'rleft');
+    const C2 = 2 * Math.PI * 84;
+    left.innerHTML = `<div class="ringw"><svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="84" fill="none" stroke="${LT}" stroke-width="18"/><circle class="rg" cx="100" cy="100" r="84" fill="none" stroke="${PK}" stroke-width="18" stroke-dasharray="${C2.toFixed(1)}" stroke-dashoffset="${C2.toFixed(1)}"/></svg><div class="rnum"><b id="rn">0</b><span>/ ${N}</span></div></div><div class="rlab">Cards correct</div><div class="rbk">${BK}<b>${earnedIn(CARDS)} / ${CARDS.length}</b><span>Buckles${S.newBk ? ` (+${S.newBk} new)` : ''}</span></div>`;
+    const missed = res.filter(r => !r.ok).map(r => r.c);
+    if (missed.length) { const b = el('button', 'next', `Revise ${missed.length} missed card${missed.length > 1 ? 's' : ''}`); b.onclick = () => start(missed, 'Revision'); left.appendChild(b); }
+    const ag = el('button', 'btn2', 'Play all cards again'); ag.onclick = () => start(CARDS, 'All cards'); left.appendChild(ag);
+
+    const groups = GROUPS.filter(g => res.some(r => r.c.grp === g));
+    const right = el('div', 'rright');
+    right.innerHTML = `<div class="rhead"><span>Your cards by part of the house</span><i><span class="chip y">${TICK}Correct</span><span class="chip n">${CROSS}Revise</span></i></div>`;
+    const list = el('div', 'rlist');
+    const blocks = groups.map(g => {
+        const rs = res.filter(r => r.c.grp === g).sort((a, b) => b.ok - a.ok), k = rs.filter(r => r.ok).length, f = k / rs.length;
+        const tag = f === 1 ? '<span class="tag sec">Secure</span>' : f >= .5 ? '<span class="tag near">Nearly</span>' : '<span class="tag rev">Revise</span>';
+        const chips = rs.map(r => `<span class="chip ${r.ok ? 'y' : 'n'}">${r.ok ? TICK : CROSS}${r.c.label}</span>`).join('');
+        const b = el('div', 'rblock', `<div class="rbh"><span class="rsc">${g}</span>${tag}<b>${k} / ${rs.length}</b></div><div class="chips">${chips}</div>`);
+        list.appendChild(b); return b;
+    });
+    right.appendChild(list);
+    wrap.append(left, right); content.appendChild(wrap);
+    let rsz = 1;
+    while (list.scrollHeight > list.clientHeight + 1 && rsz > .62) { rsz -= .03; list.style.setProperty('--rs', rsz.toFixed(2)); }
+    blocks.forEach((b, i) => A(b, [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: 250 + i * 60, fill: 'backwards' }));
+    say('Take a screenshot of this screen and paste it into Stile as evidence of your work.');
+    const ring = left.querySelector('.rg'), frac = N ? n / N : 0;
+    A(ring, [{ strokeDashoffset: C2 }, { strokeDashoffset: C2 * (1 - frac) }], { duration: 1300, delay: 200, easing: 'cubic-bezier(.3,.7,.2,1)' });
+    const rn = left.querySelector('#rn'), t0 = performance.now() + 200, tok = S.tok;
+    const tick = t => { if (!S || S.tok !== tok || screen !== 'results') return; const k = Math.max(0, Math.min(1, (t - t0) / 1300)); rn.textContent = Math.round(n * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(tick); else if (frac >= .8) ringCelebrate(); };
+    requestAnimationFrame(tick);
+    tone([[523, .1], [659, .1], [784, .1], [1047, .3]]);
+}
+function ringCelebrate() {
+    const r = local(document.querySelector('.ringw').getBoundingClientRect());
+    burst(r.x + r.w / 2, r.y + r.h / 2, 40, 200);
+}
+
+/* keyboard */
+document.addEventListener('keydown', e => {
+    if (screen !== 'play' || !S) return;
+    const k = '1234'.indexOf(e.key) >= 0 ? '1234'.indexOf(e.key) : 'abcd'.indexOf(e.key.toLowerCase());
+    if (k >= 0 && !S.locked && e.key.length === 1) { e.preventDefault(); choose(k); }
+});
+
+/* ---------- scale to window ---------- */
+function fit() {
+    scaleK = Math.min(window.innerWidth / 1280, window.innerHeight / 720);
+    stage.style.transform = `scale(${scaleK})`;
+    stage.style.margin = `${(720 * scaleK - 720) / 2}px ${(1280 * scaleK - 1280) / 2}px`;
+}
+window.addEventListener('resize', fit);
+fit();
+
+/* ---------- data check: runs on every load ---------- */
+function validateCards() {
+    const err = [], warn = [], seen = new Map(), idRx = /^[a-z0-9]+(-[a-z0-9]+)*$/;
+    const released = new Set(RELEASED_IDS), retired = new Set(RETIRED_IDS);
+    CARDS.forEach((c, i) => {
+        const at = `Card ${i + 1} (${c.id || 'no id'})`;
+        if (typeof c.id !== 'string' || !idRx.test(c.id)) err.push(`${at}: the ID must use lowercase letters, numbers and hyphens only.`);
+        if (seen.has(c.id)) err.push(`${at}: duplicate ID, also used by card ${seen.get(c.id) + 1}.`); else seen.set(c.id, i);
+        if (retired.has(c.id)) err.push(`${at}: this ID was retired and must not be reused.`);
+        if (!released.has(c.id)) warn.push(`${at}: new ID. Add '${c.id}' to RELEASED_IDS when you publish this card.`);
+        if (!FEAT[c.f]) err.push(`${at}: feature ${c.f} is not listed in FEAT.`);
+        if (!TYPE[c.type]) err.push(`${at}: unknown type "${c.type}".`);
+        if (!Array.isArray(c.opts) || c.opts.length !== 4) err.push(`${at}: cards need exactly 4 options.`);
+        if (c.pic && c.opts.some(n => !FEAT[n])) err.push(`${at}: pick cards need 4 feature numbers from FEAT.`);
+        if (c.pic && c.opts[0] !== c.f) err.push(`${at}: the first photo must be the card's own feature.`);
+    });
+    RELEASED_IDS.forEach(id => { if (!seen.has(id) && !retired.has(id)) err.push(`Released ID '${id}' is missing. If the card was deleted, add it to RETIRED_IDS.`); });
+    const noImg = Object.keys(FEAT).filter(n => !imgSrc(n));
+    if (noImg.length) warn.push(`Photos still needed for: ${noImg.join(', ')}.`);
+    if (err.length || warn.length) {
+        console.group(`Card data check: ${err.length} problem${err.length === 1 ? '' : 's'}, ${warn.length} reminder${warn.length === 1 ? '' : 's'}`);
+        err.forEach(m => console.error(m)); warn.forEach(m => console.warn(m)); console.groupEnd();
+        const b = el('button', 'devcheck' + (err.length ? ' bad' : ''), err.length ? `Card data check: ${err.length} problem${err.length === 1 ? '' : 's'}. Open the browser console for details.` : `${noImg.length} photo${noImg.length === 1 ? '' : 's'} still needed. Click to hide.`);
+        b.title = 'Click to hide'; b.onclick = () => b.remove(); stage.appendChild(b);
+    }
+    return { err, warn };
+}
+window.addEventListener('storage', e => { if (e.key === 'buckles-shared') refreshCount(); });
+refreshCount();
+validateCards();
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => { fit(); refreshCount(); start(CARDS, 'All cards'); });
+</script>
+</body>
+</html>
