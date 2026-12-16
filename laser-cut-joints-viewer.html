@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="en-AU">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Laser Cut Joints</title>
+<link rel="icon" type="image/svg+xml" href="woodworking-favicon.svg">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }</script>
+<style>
+    :root { --navy: #1b1f45; --pink: #ea008a; --grey: #8c90a8; --line: #dfe1ea; --soft: #f4f5f9; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body { font-family: Helvetica, 'Helvetica Neue', Arial, sans-serif; color: var(--navy); background: #fff; display: flex; flex-direction: column; }
+    header { padding: 22px 32px 14px; border-top: 8px solid var(--navy); border-bottom: 4px solid var(--navy); }
+    h1 { margin: 0; font-size: 32px; font-weight: 700; line-height: 1; letter-spacing: -.01em; }
+    h1 span { color: var(--pink); }
+    main { flex: 1; min-height: 0; display: grid; grid-template-columns: 220px 1fr 320px; }
+    nav { border-right: 2px solid var(--line); overflow-y: auto; }
+    nav button { display: flex; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 16px 18px; border: none; border-bottom: 2px solid var(--line);
+        background: #fff; color: var(--navy); font: inherit; font-size: 17px; font-weight: 700; cursor: pointer; }
+    nav button b { font-size: 22px; color: #c5c8d8; min-width: 20px; }
+    nav button:hover { background: var(--soft); }
+    nav button.cur { background: var(--navy); color: #fff; }
+    nav button.cur b { color: var(--pink); }
+    button:focus-visible, input:focus-visible { outline: 3px solid var(--pink); outline-offset: -3px; }
+    .stage { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+    #view { flex: 1; min-height: 0; position: relative; touch-action: none; cursor: grab; overflow: hidden; }
+    #view canvas { display: block; width: 100%; height: 100%; }
+    .vlabel { position: absolute; left: 22px; top: 18px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pink); pointer-events: none; }
+    .stagelbl { position: absolute; left: 22px; top: 40px; font-size: 28px; font-weight: 700; letter-spacing: -.01em; color: var(--navy); pointer-events: none; }
+    .hint { position: absolute; right: 22px; top: 18px; font-size: 14px; color: var(--grey); pointer-events: none; }
+    .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding: 14px 18px; border-top: 2px solid var(--line); }
+    .tools button, .step button { font: inherit; font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 10px 12px; border: 2px solid var(--navy); background: #fff; color: var(--navy); cursor: pointer; }
+    .tools button.on { background: var(--navy); color: #fff; }
+    .tools .tg.on { background: var(--pink); border-color: var(--pink); }
+    .tools #play { background: var(--pink); border-color: var(--pink); color: #fff; min-width: 132px; }
+    .tools .sep { width: 2px; height: 28px; background: var(--line); margin: 0 4px; }
+    .ex { display: flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+    .ex input { width: 140px; accent-color: var(--pink); }
+    aside { border-left: 2px solid var(--line); overflow-y: auto; padding: 22px 24px 30px; display: flex; flex-direction: column; }
+    aside h2 { margin: 0 0 6px; font-size: 13px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; color: var(--pink); }
+    .ctl { margin-bottom: 16px; }
+    .ctl .row { display: flex; justify-content: space-between; align-items: baseline; font-size: 15px; font-weight: 700; }
+    .ctl .big { font-size: 26px; font-weight: 700; }
+    .ctl input[type=range] { width: 100%; accent-color: var(--pink); margin: 6px 0 0; }
+    .chk { display: flex; gap: 10px; align-items: center; font-size: 15px; font-weight: 700; cursor: pointer; margin: -4px 0 16px; }
+    .chk input { width: 18px; height: 18px; accent-color: var(--pink); margin: 0; }
+    .step { display: flex; align-items: center; gap: 10px; }
+    .step button { padding: 6px 12px; font-size: 18px; }
+    .step .big { min-width: 34px; text-align: center; }
+    [hidden] { display: none !important; }
+    @media (max-width: 1000px) {
+        body { height: auto; }
+        main { grid-template-columns: 1fr; }
+        nav { display: flex; overflow-x: auto; border-right: none; border-bottom: 2px solid var(--line); }
+        nav button { min-width: 200px; border-bottom: none; border-right: 2px solid var(--line); }
+        #view { height: 60vh; flex: none; }
+        aside { border-left: none; border-top: 2px solid var(--line); }
+    }
+</style>
+</head>
+<body>
+<header><h1>Laser cut <span>joints</span></h1></header>
+<main>
+    <nav id="parts"></nav>
+    <section class="stage">
+        <div id="view"><div class="vlabel" id="vlabel">Isometric</div><div class="stagelbl" id="stagelbl">Flat pieces</div><div class="hint">Drag to rotate. Scroll to zoom.</div></div>
+        <div class="tools">
+            <button data-v="iso" class="on">Isometric</button><button data-v="front">Front</button><button data-v="top">Top</button><button data-v="right">Right</button>
+            <span class="sep"></span>
+            <label class="ex"><span>Flat</span><input type="range" id="asm" min="0" max="1000" value="0" aria-label="Flat to assembled"><span>Joined</span></label>
+            <button id="play">Assemble</button>
+            <span class="sep"></span>
+            <button class="tg" id="hid">Hidden edges</button><button class="tg on" id="grid">Grid</button>
+        </div>
+    </section>
+    <aside>
+        <h2>Material</h2>
+        <div class="ctl">
+            <div class="row"><span>Sheet thickness</span><span class="big" id="tVal">3 mm</span></div>
+            <input type="range" id="tIn" min="1" max="12" step="0.5" value="3" aria-label="Sheet thickness">
+        </div>
+        <label class="chk"><input type="checkbox" id="mis"> Joint drawn for a different thickness</label>
+        <div class="ctl" id="dWrap" hidden>
+            <div class="row"><span>Joint drawn for</span><span class="big" id="dVal">3 mm</span></div>
+            <input type="range" id="dIn" min="1" max="12" step="0.5" value="3" aria-label="Thickness the joint was drawn for">
+        </div>
+        <div class="ctl" id="nWrap">
+            <div class="row"><span>Fingers along the edge</span>
+                <span class="step"><button id="nDn" aria-label="Fewer fingers">&minus;</button><span class="big" id="nVal">5</span><button id="nUp" aria-label="More fingers">+</button></span></div>
+        </div>
+    </aside>
+</main>
+
+<script type="module">
+import * as THREE from 'three';
+import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
+
+/* ---------- settings (mm). x = across the bed, y = up, z = along the joint ---------- */
+const S = { joint: 'finger', T: 3, D: 3, mis: false, N: 5, s: 0 };
+const GAP = 15;                       // space between the flat pieces on the bed
+const FJ = { P: 100, H: 100 };        // finger joint panels: 100 x 100
+const MT = { W: 120, Dp: 100, UW: 80, UH: 80, L: 40 };   // base 120 x 100, upright 80 wide x 80 tall, tenon 40 long
+const NAV = [['finger', '1', 'Finger joint'], ['mt', '2', 'Mortise and tenon']];
+const fmt = n => { const r = Math.round(n * 10) / 10; return Number.isInteger(r) ? String(r) : r.toFixed(1); };
+
+/* outline helpers. Pieces are drawn in (u, v): u across the piece, v along the joint */
+function clean(pts) {
+    const out = [];
+    pts.forEach(p => { const q = out[out.length - 1]; if (!q || Math.abs(q[0] - p[0]) > 1e-6 || Math.abs(q[1] - p[1]) > 1e-6) out.push(p); });
+    while (out.length > 1 && Math.abs(out[0][0] - out[out.length - 1][0]) < 1e-6 && Math.abs(out[0][1] - out[out.length - 1][1]) < 1e-6) out.pop();
+    // drop points that sit in the middle of a straight run
+    return out.filter((p, i) => { const a = out[(i + out.length - 1) % out.length], b = out[(i + 1) % out.length]; return Math.abs((p[0] - a[0]) * (b[1] - p[1]) - (p[1] - a[1]) * (b[0] - p[0])) > 1e-6; });
+}
+/* edge at u = edgeU (the joint edge). Segments in "out" stick out to edgeU, others are set back by depth */
+function fingerEdge(n, H, edgeU, depth, outSeg, dir) {
+    const pts = [], w = H / n;
+    for (let i = 0; i < n; i++) {
+        const u = outSeg(i) ? edgeU : edgeU + dir * depth;
+        pts.push([u, i * w], [u, (i + 1) * w]);
+    }
+    return pts;
+}
+
+/* each joint returns: fixed piece, moving piece, and the moving piece's joined pose */
+function design() {
+    const T = S.T, D = S.mis ? S.D : S.T, fits = T <= D + 1e-6;
+    if (S.joint === 'finger') {
+        const { P, H } = FJ, N = S.N;
+        // A: joint edge on the right (u = P). Fingers on even segments.
+        const aEdge = fingerEdge(N, H, P, D, i => i % 2 === 0, -1);
+        const A = { name: 'Panel A', pts: clean([[0, 0], ...aEdge, [0, H]]), holes: [] };
+        // B: joint edge on the left (u = 0). Fingers on odd segments.
+        const bEdge = fingerEdge(N, H, 0, D, i => i % 2 === 1, 1).reverse();
+        const B = { name: 'Panel B', pts: clean([[P, 0], [P, H], ...bEdge]), holes: [] };
+        const flat = new THREE.Vector3(P + GAP, 0, 0);
+        const join = fits ? new THREE.Vector3(P - D + T, T - D, 0) : new THREE.Vector3(P, T, 0);
+        return { A, B, flat, join, T, D, fits };
+    }
+    const { W, Dp, UW, UH, L } = MT, zc = Dp / 2, xc = W / 2;
+    const A = { name: 'Base', pts: [[0, 0], [W, 0], [W, Dp], [0, Dp]], holes: [[[xc - D / 2, zc - L / 2], [xc - D / 2, zc + L / 2], [xc + D / 2, zc + L / 2], [xc + D / 2, zc - L / 2]]] };
+    const v0 = zc - UW / 2, v1 = zc + UW / 2;
+    const B = { name: 'Upright', pts: [[D + UH, v0], [D + UH, v1], [D, v1], [D, zc + L / 2], [0, zc + L / 2], [0, zc - L / 2], [D, zc - L / 2], [D, v0]], holes: [] };
+    const flat = new THREE.Vector3(W + GAP, 0, 0);
+    const join = new THREE.Vector3(xc + T / 2, fits ? T - D : T, 0);
+    return { A, B, flat, join, T, D, fits };
+}
+
+/* moving piece path: lift and stand up, slide across, then drop into place */
+const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+function poseAt(d, s) {
+    const lift = Math.max(d.join.y, d.T) + 40;
+    let ang, x, y;
+    if (s < .4) { const e = ease(s / .4); ang = 90 * e; x = d.flat.x; y = lift * e; }
+    else if (s < .65) { const e = ease((s - .4) / .25); ang = 90; x = d.flat.x + (d.join.x - d.flat.x) * e; y = lift; }
+    else { const e = ease((s - .65) / .35); ang = 90; x = d.join.x; y = lift + (d.join.y - lift) * e; }
+    return new THREE.Matrix4().makeTranslation(x, y, 0).multiply(new THREE.Matrix4().makeRotationZ(ang * Math.PI / 180));
+}
+
+/* ---------- materials ---------- */
+const TONE = { '1,1': 0xf1f2f9, '1,-1': 0x8f95c2, '2,1': 0xc9cde9, '2,-1': 0xaeb3da, '0,1': 0x9aa0cf, '0,-1': 0xb8bde0 };
+const TONEC = {}; Object.keys(TONE).forEach(k => TONEC[k] = new THREE.Color(TONE[k]));
+const matV = new LineMaterial({ color: 0x1b1f45, linewidth: 1.8 });
+const matH = new LineMaterial({ color: 0x8c90b6, linewidth: 1.2, dashed: true, dashSize: 4, gapSize: 3, transparent: true, depthWrite: false });
+matH.depthFunc = THREE.GreaterDepth;
+
+function recolour(mesh, M) {
+    const geo = mesh.geometry, n = geo.attributes.normal, col = geo.attributes.color.array, c = new THREE.Color();
+    const NM = new THREE.Matrix3().getNormalMatrix(M), v = new THREE.Vector3();
+    for (let i = 0; i < n.count; i++) {
+        v.set(n.getX(i), n.getY(i), n.getZ(i)).applyMatrix3(NM).normalize();
+        c.setRGB(0, 0, 0);
+        [v.x, v.y, v.z].forEach((x, a) => { const t = TONEC[a + ',' + (x >= 0 ? 1 : -1)]; c.r += t.r * x * x; c.g += t.g * x * x; c.b += t.b * x * x; });
+        col[3 * i] = c.r; col[3 * i + 1] = c.g; col[3 * i + 2] = c.b;
+    }
+    geo.attributes.color.needsUpdate = true;
+}
+function lineGroup(pos) {
+    const lg = new LineSegmentsGeometry().setPositions(pos);
+    const vis = new LineSegments2(lg, matV); vis.renderOrder = 2;
+    const hid = new LineSegments2(lg, matH); hid.renderOrder = 1; hid.computeLineDistances(); hid.visible = showHid;
+    hiddenLines.push(hid);
+    return [vis, hid];
+}
+
+/* a sheet piece: outline in (u, v) cut from a sheet T thick. Local frame: x = u, y = 0..T, z = v */
+function buildPiece(def, T) {
+    const shape = new THREE.Shape(def.pts.map(p => new THREE.Vector2(p[0], p[1])));
+    def.holes.forEach(h => shape.holes.push(new THREE.Path(h.map(p => new THREE.Vector2(p[0], p[1])))));
+    const geo = new THREE.ExtrudeGeometry(shape, { depth: T, bevelEnabled: false });
+    geo.rotateX(Math.PI / 2); geo.translate(0, T, 0);
+    geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(geo.attributes.position.count * 3), 3));
+    const mesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 }));
+    const P = { name: def.name, mesh };
+    const pos = [];
+    [def.pts, ...def.holes].forEach(loop => {
+        [0, T].forEach(y => loop.forEach((p, i) => {
+            const q = loop[(i + 1) % loop.length], a = new THREE.Vector3(p[0], y, p[1]), b = new THREE.Vector3(q[0], y, q[1]);
+            pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+        }));
+        loop.forEach(p => {
+            const a = new THREE.Vector3(p[0], 0, p[1]), b = new THREE.Vector3(p[0], T, p[1]);
+            pos.push(a.x, a.y, a.z, b.x, b.y, b.z);
+        });
+    });
+    const g = new THREE.Group(); g.matrixAutoUpdate = false; g.add(mesh, ...lineGroup(pos)); P.group = g;
+    return P;
+}
+
+/* ---------- viewer ---------- */
+const host = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.setClearColor(0xffffff);
+host.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, -6000, 6000);
+const grid = new THREE.GridHelper(800, 40, 0xd5d8e6, 0xe6e8f0);
+grid.material.depthWrite = false; grid.renderOrder = -1; scene.add(grid);
+const ISO_P = Math.atan(1 / Math.SQRT2) * 180 / Math.PI;
+const cam = { yaw: 45, pitch: ISO_P, fit: 150, zoom: 1, target: new THREE.Vector3() };
+let root = null, parts = [], hiddenLines = [], showHid = false, anim = null, play = null, D = null, mover = null;
+
+function build(refit) {
+    if (root) { scene.remove(root); root.traverse(n => n.geometry && n.geometry.dispose()); }
+    root = new THREE.Group(); scene.add(root);
+    hiddenLines = []; parts = [];
+    D = design();
+    const A = buildPiece(D.A, D.T), B = buildPiece(D.B, D.T);
+    A.group.matrix.identity(); recolour(A.mesh, A.group.matrix);
+    parts = [A, B]; mover = B;
+    root.add(A.group, B.group);
+    if (refit) {
+        // fit the camera to the whole path so nothing leaves the frame while it moves
+        const box = new THREE.Box3();
+        for (let i = 0; i <= 20; i++) { B.group.matrix.copy(poseAt(D, i / 20)); root.updateMatrixWorld(true); box.expandByObject(root); }
+        const sph = box.getBoundingSphere(new THREE.Sphere());
+        cam.fit = sph.radius * 1.04; cam.target.copy(sph.center);
+        grid.position.y = -0.05;
+        resize();
+    }
+    setPose();
+    panel();
+}
+function setPose() {
+    mover.group.matrix.copy(poseAt(D, S.s));
+    root.updateMatrixWorld(true);
+    recolour(mover.mesh, mover.group.matrix);
+    document.getElementById('asm').value = Math.round(S.s * 1000);
+    document.getElementById('stagelbl').textContent = S.s <= 0.001 ? 'Flat pieces' : S.s >= 0.999 ? (D.fits ? 'Joined' : 'Will not go together') : 'Coming together';
+    document.getElementById('play').textContent = S.s >= 0.999 ? 'Take apart' : 'Assemble';
+}
+
+/* ---------- side panel ---------- */
+function panel() {
+    const T = D.T, d = D.D;
+    document.getElementById('tVal').textContent = fmt(T) + ' mm';
+    document.getElementById('dVal').textContent = fmt(d) + ' mm';
+    document.getElementById('dWrap').hidden = !S.mis;
+    document.getElementById('nWrap').hidden = S.joint !== 'finger';
+    document.getElementById('nVal').textContent = S.N;
+}
+
+function basis() {
+    const y = cam.yaw * Math.PI / 180, p = cam.pitch * Math.PI / 180;
+    return { d: new THREE.Vector3(Math.sin(y) * Math.cos(p), Math.sin(p), Math.cos(y) * Math.cos(p)), u: new THREE.Vector3(-Math.sin(y) * Math.sin(p), Math.cos(p), -Math.cos(y) * Math.sin(p)) };
+}
+function resize() {
+    const w = host.clientWidth, h = host.clientHeight;
+    if (!w || !h) return;
+    renderer.setSize(w, h, false);
+    matV.resolution.set(w, h); matH.resolution.set(w, h);
+    const a = w / h, f = cam.fit;
+    camera.left = -f * a; camera.right = f * a; camera.top = f; camera.bottom = -f;
+    camera.zoom = cam.zoom; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(host);
+function placeCamera() {
+    const B = basis();
+    camera.position.copy(cam.target).addScaledVector(B.d, 2500); camera.up.copy(B.u); camera.lookAt(cam.target);
+    camera.updateMatrixWorld();
+}
+const scr = p => { const v = p.clone().project(camera); return [(v.x + 1) / 2 * host.clientWidth, (1 - v.y) / 2 * host.clientHeight]; };
+function frame(t) {
+    if (anim) {
+        const k = Math.min(1, (t - anim.t0) / 700), e = ease(k);
+        cam.yaw = anim.y0 + (anim.y1 - anim.y0) * e; cam.pitch = anim.p0 + (anim.p1 - anim.p0) * e;
+        if (k >= 1) anim = null;
+    }
+    if (play) {
+        const k = Math.min(1, (t - play.t0) / play.dur);
+        S.s = play.s0 + (play.s1 - play.s0) * k;
+        setPose();
+        if (k >= 1) play = null;
+    }
+    placeCamera();
+    renderer.render(scene, camera);
+    requestAnimationFrame(frame);
+}
+
+/* ---------- controls ---------- */
+const VIEWS = { iso: [45, ISO_P, 'Isometric'], front: [0, 0, 'Front view'], top: [0, 90, 'Top view'], right: [90, 0, 'Right view'] };
+function setView(v) {
+    const [y, p, label] = VIEWS[v];
+    anim = { t0: performance.now(), y0: y + ((((cam.yaw - y) % 360) + 540) % 360 - 180), y1: y, p0: cam.pitch, p1: p };
+    document.querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+    document.getElementById('vlabel').textContent = label;
+}
+document.querySelectorAll('[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
+let drag = null;
+host.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false }; host.setPointerCapture(e.pointerId); });
+host.addEventListener('pointermove', e => {
+    if (drag) {
+        if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) > 5) drag.moved = true;
+        if (drag.moved) {
+            anim = null;
+            cam.yaw -= (e.clientX - drag.x) * .4; cam.pitch = Math.max(-89.9, Math.min(90, cam.pitch + (e.clientY - drag.y) * .4));
+            document.querySelectorAll('[data-v]').forEach(b => b.classList.remove('on'));
+            document.getElementById('vlabel').textContent = 'Free view';
+        }
+        drag.x = e.clientX; drag.y = e.clientY;
+        return;
+    }
+});
+host.addEventListener('pointerup', () => drag = null);
+host.addEventListener('pointercancel', () => drag = null);
+host.addEventListener('wheel', e => {
+    e.preventDefault();
+    cam.zoom = Math.max(0.6, Math.min(16, cam.zoom * Math.exp(-e.deltaY * 0.0015)));
+    resize();
+}, { passive: false });
+document.getElementById('hid').onclick = e => { showHid = !showHid; e.currentTarget.classList.toggle('on', showHid); hiddenLines.forEach(h => h.visible = showHid); };
+document.getElementById('grid').onclick = e => { grid.visible = !grid.visible; e.currentTarget.classList.toggle('on', grid.visible); };
+document.getElementById('asm').addEventListener('input', e => { play = null; S.s = e.target.value / 1000; setPose(); });
+document.getElementById('play').onclick = () => {
+    const s1 = S.s >= 0.999 ? 0 : 1;
+    play = { t0: performance.now(), s0: S.s, s1, dur: 3200 * Math.abs(s1 - S.s) + 1 };
+};
+function rebuild(refit) { build(refit); }
+document.getElementById('tIn').addEventListener('input', e => { S.T = +e.target.value; if (!S.mis) { S.D = S.T; document.getElementById('dIn').value = S.T; } rebuild(false); });
+document.getElementById('dIn').addEventListener('input', e => { S.D = +e.target.value; rebuild(false); });
+document.getElementById('mis').addEventListener('change', e => { S.mis = e.target.checked; if (!S.mis) { S.D = S.T; document.getElementById('dIn').value = S.T; } rebuild(false); });
+document.getElementById('nDn').onclick = () => { if (S.N > 3) { S.N -= 2; rebuild(false); } };
+document.getElementById('nUp').onclick = () => { if (S.N < 11) { S.N += 2; rebuild(false); } };
+
+function renderNav() {
+    document.getElementById('parts').innerHTML = NAV.map(([k, n, label]) => `<button data-k="${k}" class="${k === S.joint ? 'cur' : ''}"><b>${n}</b>${label}</button>`).join('');
+    document.querySelectorAll('#parts button').forEach(b => b.onclick = () => select(b.dataset.k));
+}
+function select(k) { S.joint = k; S.s = 0; play = null; cam.zoom = 1; renderNav(); rebuild(true); }
+select('finger');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
